@@ -10,7 +10,6 @@ import {
   quoteReminderState,
 } from "@menao/core";
 import { FileCheck2, FileClock, Layers } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 import { EmptyState } from "@/components/empty-state";
@@ -19,6 +18,7 @@ import { MiniSheet } from "@/components/objects/sheet";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatDayMonthAbbr, formatTime } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { ExampleBadge } from "./examples";
 import { Fold, FoldGroup } from "./fold";
 import { MoneySearch } from "./money-search";
@@ -214,7 +214,7 @@ export function QuoteList({
               // Lot 104 (ADR 0447) : la bibliothèque s'ouvre depuis les devis ; les réglages de
               // devis sont dans le bouton « Réglages » d'Argent.
               <Link
-                href={`${base}/bibliotheque` as Route}
+                href={`${base}/bibliotheque` as AnyRoute}
                 className="inline-flex min-h-10 items-center gap-2 rounded-pill border border-border bg-surface px-4 text-sm font-semibold text-foreground hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
               >
                 <Layers aria-hidden="true" className="size-4" />

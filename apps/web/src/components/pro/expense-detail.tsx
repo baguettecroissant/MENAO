@@ -1,12 +1,12 @@
 import { expenseStatus, formatQuantity } from "@menao/core";
 import { unit as unitLabel } from "@menao/documents";
 import { ExternalLink, FileCode, Pencil, ReceiptText, Trash2, Zap } from "lucide-react";
-import type { Route } from "next";
 import { Alert, ButtonLink, StatusBadge, TextLink, buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { ExpenseDetail } from "@/lib/artisan/expenses";
 import type { ExpensePriceChanges } from "@/lib/artisan/library-invoices";
 import { formatCentsSigned, formatDay } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { ExpenseDeleteButton, ExpensePaidButton } from "./expense-buttons";
 import { EXPENSE_STATUS_TONE } from "./expense-list";
 import {
@@ -100,7 +100,7 @@ export function ExpenseDetailView({
         aside={
           <div className="flex flex-wrap gap-2">
             <ButtonLink
-              href={`/pro/depenses/${expense.id}/modifier` as Route}
+              href={`/pro/depenses/${expense.id}/modifier` as AnyRoute}
               variant="secondary"
               block={false}
             >
@@ -132,7 +132,7 @@ export function ExpenseDetailView({
                   </p>
                 </div>
                 <ButtonLink
-                  href={"/pro/bibliotheque/prix-factures" as Route}
+                  href={"/pro/bibliotheque/prix-factures" as AnyRoute}
                   size="sm"
                   block={false}
                   className="self-start sm:self-center"
@@ -259,7 +259,7 @@ export function ExpenseDetailView({
                 )}
                 <SheetRow label={d.rows.chantier}>
                   {expense.chantier_id && expense.chantier_title ? (
-                    <TextLink href={`/pro/chantiers/${expense.chantier_id}` as Route}>
+                    <TextLink href={`/pro/chantiers/${expense.chantier_id}` as AnyRoute}>
                       {expense.chantier_title}
                     </TextLink>
                   ) : (

@@ -2,7 +2,6 @@
 
 import { subscriptionPayback } from "@menao/core";
 import { ClipboardList, Eye, QrCode, X } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -14,6 +13,7 @@ import { SunnyWall } from "@/components/site-decors/wall/sunny-wall";
 import { buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { QrData } from "@/lib/qr";
+import type { AnyRoute } from "@/lib/route";
 import tablet from "./assets/tablette.avif";
 import tabletSmall from "./assets/tablette-s.avif";
 import "./show-artisan.css";
@@ -118,7 +118,7 @@ export function ShowArtisan({
               role="tabpanel"
             >
               <Link
-                href={"/pro/decouvrir/tableau-de-bord" as Route}
+                href={"/pro/decouvrir/tableau-de-bord" as AnyRoute}
                 aria-hidden="true"
                 tabIndex={-1}
                 className="sa-tablet"
@@ -158,7 +158,7 @@ export function ShowArtisan({
                     <p className="text-[0.90625rem] text-label">{t.demoText}</p>
                   </div>
                   <Link
-                    href={"/pro/decouvrir/tableau-de-bord" as Route}
+                    href={"/pro/decouvrir/tableau-de-bord" as AnyRoute}
                     className={buttonClasses({ variant: signupDemo ? "secondary" : "primary" })}
                   >
                     <Eye aria-hidden="true" className="size-5" />

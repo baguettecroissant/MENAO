@@ -1,7 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { Headline } from "./headline";
 
 const t = fr.pro.tradeLanding;
@@ -16,7 +16,7 @@ export function TradeIndex({ trades }: { trades: readonly { code: string; label:
           {trades.map((trade) => (
             <li key={trade.code} className="flex">
               <Link
-                href={`/pro/${trade.code}` as Route}
+                href={`/pro/${trade.code}` as AnyRoute}
                 className="group rounded-lg bg-[linear-gradient(currentColor,currentColor)] bg-[length:0_0.06em] bg-[0_92%] bg-no-repeat font-display font-semibold tracking-[-0.03em] text-foreground transition-[background-size,color] duration-300 hover:bg-[length:100%_0.06em] hover:text-primary-strong focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none"
               >
                 {trade.label}

@@ -3,13 +3,13 @@
 import { LEGAL_DOCUMENT_VERSIONS, SIGNATURE_CONSENTS } from "@menao/core";
 import { receptionConsentsSchema, reservesSchema } from "@menao/validation";
 import { FunctionsHttpError } from "@supabase/supabase-js";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { env } from "@/env";
 import { fr } from "@/i18n/fr";
 import { checkbox, text, type FormState } from "@/lib/auth/form";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -67,7 +67,7 @@ export async function startReception(
         : null;
     return { error: body?.message ?? fr.reception.unavailable, values };
   }
-  redirect(data.url as Route);
+  redirect(data.url as AnyRoute);
 }
 
 /** F-26 « Confirmer la levée des réserves » : chantier réceptionné, le solde est demandé ensuite. */
@@ -102,7 +102,7 @@ export async function payBalance(chantierId: string, installments: boolean): Pro
     const closed = error instanceof FunctionsHttpError && error.context.status === 503;
     return { error: body?.message ?? (closed ? fr.launch.paymentsClosed : fr.balance.unavailable) };
   }
-  redirect(data.url as Route);
+  redirect(data.url as AnyRoute);
 }
 
 /** « Payer au démarrage » (F-146) : paiement Stripe sur le compte de l'artisan, travaux commencés. */
@@ -122,7 +122,7 @@ export async function payStart(chantierId: string, installments: boolean): Promi
         : null;
     return { error: body?.message ?? fr.startPayment.unavailable };
   }
-  redirect(data.url as Route);
+  redirect(data.url as AnyRoute);
 }
 
 /**
@@ -144,7 +144,7 @@ export async function payRetention(chantierId: string, installments: boolean): P
     const closed = error instanceof FunctionsHttpError && error.context.status === 503;
     return { error: body?.message ?? (closed ? fr.launch.paymentsClosed : fr.balance.unavailable) };
   }
-  redirect(data.url as Route);
+  redirect(data.url as AnyRoute);
 }
 
 /**

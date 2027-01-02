@@ -7,7 +7,6 @@ import {
   formatEurosInput,
   type TowerCampaign,
 } from "@menao/core";
-import type { Route } from "next";
 import { useActionState } from "react";
 import {
   Alert,
@@ -27,6 +26,7 @@ import {
   syncAds,
 } from "@/lib/admin/control-tower-actions";
 import { initialFormState, type FormState } from "@/lib/auth/form";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.admin.tower;
 const channels = fr.admin.launch.channels;
@@ -200,7 +200,7 @@ export function CampaignForm({
           {pending ? t.campaigns.saving : t.campaigns.save}
         </Button>
         {cancelHref && (
-          <ButtonLink href={cancelHref as Route} variant="ghost" scroll={false}>
+          <ButtonLink href={cancelHref as AnyRoute} variant="ghost" scroll={false}>
             {t.campaigns.cancel}
           </ButtonLink>
         )}

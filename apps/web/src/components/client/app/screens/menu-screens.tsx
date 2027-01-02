@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Route } from "next";
 import Link from "next/link";
 import { notFound, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
@@ -23,6 +22,7 @@ import { SelectField, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { clientKey, clientQuery } from "@/lib/client/queries";
 import { formatDay, formatDayMonth } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { useMedia } from "@/lib/use-media";
 
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -165,7 +165,7 @@ function QuoteInThread({
         </div>
       </div>
       <Link
-        href={`/mon-espace/devis/${quote.id}` as Route}
+        href={`/mon-espace/devis/${quote.id}` as AnyRoute}
         className={`inline-flex min-h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none ${
           quote.signed
             ? "border border-border bg-surface hover:bg-background"

@@ -1,5 +1,5 @@
 import { ArrowRight, Star } from "lucide-react";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import plan from "@/components/home-decors/assets/plan.webp";
 import { Zone } from "@/components/site-decors/zone/zone";
@@ -14,6 +14,7 @@ import { NIGHT_TERRACE } from "@/components/site-decors/terrace";
 import { JsonLd } from "@/components/site/json-ld";
 import { ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { seoCatalog } from "@/lib/site/catalog";
 import { sharedAs } from "@/lib/site/images";
 import { absoluteUrl } from "@/lib/site/seo";
@@ -150,7 +151,7 @@ export default async function AboutPage() {
           text={t.area}
           action={
             <ButtonLink
-              href={"/#metiers" as Route}
+              href={"/#metiers" as AnyRoute}
               size="lg"
               block={false}
               className="mt-2 self-start"
@@ -171,7 +172,7 @@ export default async function AboutPage() {
               {t.more.map((link) => (
                 <li key={link.href}>
                   <Link
-                    href={link.href as Route}
+                    href={link.href as AnyRoute}
                     className="group flex items-center gap-6 border-t border-foreground/14 py-4 font-display text-xl leading-snug font-bold tracking-[-0.02em] transition-colors hover:text-primary-strong focus-visible:ring-4 focus-visible:ring-primary/25 focus-visible:outline-none lg:py-6 lg:text-[clamp(1.5rem,2vw,2.125rem)]"
                   >
                     {link.label}

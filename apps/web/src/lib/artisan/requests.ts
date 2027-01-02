@@ -1,8 +1,8 @@
 import "server-only";
 import { homePathForRole, roleFromAppMetadata } from "@menao/core";
 import { parseRequestDetail, type RequestDetail } from "@menao/validation";
-import type { Route } from "next";
 import { redirect } from "next/navigation";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 import { mustRead } from "@/lib/supabase/must-read";
 
@@ -12,7 +12,7 @@ export async function requireArtisan() {
   const { data } = await supabase.auth.getClaims();
   if (!data || data.claims.is_anonymous) redirect("/connexion?next=/pro/demandes");
   const role = roleFromAppMetadata(data.claims.app_metadata);
-  if (role !== "artisan") redirect(homePathForRole(role) as Route);
+  if (role !== "artisan") redirect(homePathForRole(role) as AnyRoute);
   return { supabase };
 }
 

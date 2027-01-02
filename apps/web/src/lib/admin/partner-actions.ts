@@ -1,11 +1,11 @@
 "use server";
 
 import { eurosToCents, normalizePartnerCode } from "@menao/core";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
+import type { AnyRoute } from "@/lib/route";
 import { requireAct } from "./guard";
 
 const t = fr.admin.partners;
@@ -68,7 +68,7 @@ export async function savePartner(_prev: FormState, formData: FormData): Promise
     return { error: error.code === "22023" ? error.message : fr.errors.generic, values };
   }
   revalidatePath(PATH);
-  if (!id && data) redirect(`${PATH}/${data}` as Route);
+  if (!id && data) redirect(`${PATH}/${data}` as AnyRoute);
   // Statut changé : la page co-marquée en cache suit (partenaire suspendu = plus de page).
   const pageCode = normalizePartnerCode(values.code);
   if (pageCode) revalidatePath(`/partenaires/${pageCode}`);

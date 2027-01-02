@@ -6,7 +6,6 @@ import {
   parisToday,
   requiredDocumentTypes,
 } from "@menao/core";
-import type { Route } from "next";
 import Link from "next/link";
 import { notFound, useSearchParams } from "next/navigation";
 import { RowObject } from "@/components/admin/face";
@@ -29,6 +28,7 @@ import { formatDay, formatDayTime, formatPhone } from "@/lib/format";
 import { DocumentsSection } from "@/app/admin/(app)/artisans/[id]/documents-section";
 import { DecisionForm } from "@/app/admin/(app)/artisans/[id]/review-forms";
 import { adminRefreshRge, verifyCertification } from "@/lib/admin/actions";
+import type { AnyRoute } from "@/lib/route";
 import { SplitView, useListBeside } from "../split-view";
 import { useAdminView } from "../use-admin-view";
 import { CertificationRgeHint, dateTime, day, type ArtisanView } from "./artisans-fiche-parts";
@@ -280,7 +280,7 @@ function ArtisanSheet({
             )}
             {pending && !readOnly && (
               <Link
-                href={`${base}?onglet=verification#decision` as Route}
+                href={`${base}?onglet=verification#decision` as AnyRoute}
                 className="ad-btn"
                 data-main=""
               >
@@ -299,7 +299,7 @@ function ArtisanSheet({
             <>
               <Tag tone="blue">{fr.commercialField.admin.prepared.code(prepared.code)}</Tag>
               <Link
-                href={`/admin/commerciaux/${prepared.commercial_id}` as Route}
+                href={`/admin/commerciaux/${prepared.commercial_id}` as AnyRoute}
                 className="ad-link"
               >
                 {t.advisorPage}
@@ -533,7 +533,7 @@ function ArtisanSheet({
                         )}
                         {c.result === null && !readOnly && (
                           <Link
-                            href={`/admin/conformite/controles#controle-${c.id}` as Route}
+                            href={`/admin/conformite/controles#controle-${c.id}` as AnyRoute}
                             className="ad-link"
                           >
                             {sc.artisanAction}

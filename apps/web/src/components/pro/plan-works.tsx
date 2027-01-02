@@ -11,7 +11,6 @@ import {
   type PlanWorkKind,
 } from "@menao/core";
 import { Check, Pencil, Plus, Ruler, X } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useMemo, useState, useTransition, type ReactNode } from "react";
 import { GuideBar, GuideState, NextLabel, type GuideStateKind } from "@/components/pro/plan-guide";
@@ -21,6 +20,7 @@ import { Alert, Button, StatusBadge, buttonClasses, inputClasses } from "@/compo
 import { fr } from "@/i18n/fr";
 import { savePlanWorks, setPlanLots } from "@/lib/artisan/tender-actions";
 import type { TenderWork } from "@/lib/artisan/tenders";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.tenders.plan;
 const w = t.works;
@@ -354,7 +354,7 @@ export function PlanWorks({
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           {notes && (
             <Link
-              href={measureHref as Route}
+              href={measureHref as AnyRoute}
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-strong"
             >
               <Ruler aria-hidden="true" className="size-4" />
@@ -566,7 +566,7 @@ export function PlanWorks({
                   <td className="py-2 pr-4 pl-2 text-right align-middle max-md:p-0">
                     {simple && (quantity === null || quantity === undefined) ? (
                       <Link
-                        href={measureHref as Route}
+                        href={measureHref as AnyRoute}
                         aria-label={n.measureWork(d.name)}
                         className={`${buttonClasses({ variant: "secondary", size: "sm", block: false })} !min-h-8 whitespace-nowrap`}
                       >
@@ -835,7 +835,7 @@ export function PlanWorks({
           back={
             backHref && (
               <Link
-                href={backHref as Route}
+                href={backHref as AnyRoute}
                 className={buttonClasses({ variant: "secondary", block: false })}
               >
                 {t.guide.backRooms}
@@ -855,7 +855,7 @@ export function PlanWorks({
               <NextLabel text={t.guide.toFinishes} />
             </Button>
           ) : (
-            <Link href={nextHref as Route} className={buttonClasses({ block: false })}>
+            <Link href={nextHref as AnyRoute} className={buttonClasses({ block: false })}>
               <NextLabel text={t.guide.toFinishes} />
             </Link>
           )}

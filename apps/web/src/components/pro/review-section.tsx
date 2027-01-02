@@ -1,6 +1,5 @@
 import { REVIEW_CRITERIA, type ValueForMoney } from "@menao/core";
 import { Hammer } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ExampleLock } from "@/components/pro/examples";
@@ -11,6 +10,7 @@ import { Stars } from "@/components/review/stars";
 import { Alert } from "@/components/ui";
 import { initialsOf, toneOf } from "@/components/pro/initials";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.followUp;
 const r = fr.review;
@@ -169,7 +169,7 @@ function ChantierLine({
   const className = "flex items-center gap-2.5 rounded-[0.875rem] bg-background p-2";
   return href ? (
     <Link
-      href={href as Route}
+      href={href as AnyRoute}
       className={`${className} hover:bg-primary-softer focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none`}
     >
       {body}

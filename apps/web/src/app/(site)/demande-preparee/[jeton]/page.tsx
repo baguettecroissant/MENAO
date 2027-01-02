@@ -1,5 +1,5 @@
 import { roleFromAppMetadata, signupPending } from "@menao/core";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { AccountStep } from "@/app/recherche/[id]/envoyer/account-step";
 import { PaperSheet } from "@/components/objects/paper-sheet";
@@ -17,6 +17,7 @@ import {
   signInForPreparedRequest,
   signUpForPreparedRequest,
 } from "@/lib/project/request-actions";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 
 const t = fr.search.prepared;
@@ -106,11 +107,13 @@ export default async function PreparedRequestPage({
     }
     // Compte Google ou Apple à finaliser (ADR 0108) : CGU d'abord, puis retour ici.
     if (signupPending(auth.claims.app_metadata)) {
-      redirect(`/finaliser-compte?next=${encodeURIComponent(preparedRequestPath(jeton))}` as Route);
+      redirect(
+        `/finaliser-compte?next=${encodeURIComponent(preparedRequestPath(jeton))}` as AnyRoute,
+      );
     }
     const { data: projectId, error } = await supabase.rpc("claim_project", { p_token: jeton });
     if (error || !projectId) return <Expired />;
-    redirect((await nextStep(supabase, projectId)) as Route);
+    redirect((await nextStep(supabase, projectId)) as AnyRoute);
   }
 
   const { data } = await supabase.rpc("voice_work_request_preview", { p_token: jeton });

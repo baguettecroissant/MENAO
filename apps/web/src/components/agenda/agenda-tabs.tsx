@@ -1,7 +1,7 @@
 import { CalendarDays, SlidersHorizontal } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.agenda;
 const TABS = [
@@ -24,7 +24,7 @@ export function AgendaTabs({ current }: { current: (typeof TABS)[number]["key"] 
       {TABS.map(({ key, href, label, icon: Icon }) => (
         <Link
           key={key}
-          href={href as Route}
+          href={href as AnyRoute}
           aria-current={current === key ? "page" : undefined}
           className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-pill px-4 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none aria-[current=page]:bg-ink aria-[current=page]:text-white sm:flex-none"
         >

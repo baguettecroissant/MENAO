@@ -11,13 +11,13 @@ import {
   type TowerCellStatus,
 } from "@menao/core";
 import { Check, Copy, ExternalLink, Pencil, Plus } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { Fragment, useState, type CSSProperties } from "react";
 import { ButtonLink, StatusBadge, Tag, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatDayMonth } from "@/lib/format";
 import { sectorName, tradeLabel } from "@/lib/admin/control-tower-text";
+import type { AnyRoute } from "@/lib/route";
 import { SpendForm } from "./forms";
 
 const t = fr.admin.tower;
@@ -157,7 +157,7 @@ function GridCell({
   const based = cell.artisans.filter((a) => a.tracked && !isPassingThrough(a, cell.sector)).length;
   return (
     <Link
-      href={href as Route}
+      href={href as AnyRoute}
       scroll={false}
       prefetch={false}
       aria-current={selected ? "true" : undefined}
@@ -245,7 +245,9 @@ export function CampaignCard({ campaign, links }: { campaign: TowerCampaign; lin
             </a>
           )}
           <Link
-            href={links.href({ vue: "campagnes", campagne: campaign.id, nouvelle: null }) as Route}
+            href={
+              links.href({ vue: "campagnes", campagne: campaign.id, nouvelle: null }) as AnyRoute
+            }
             scroll={false}
             prefetch={false}
             className={`flex size-8 items-center justify-center rounded-chip text-muted-foreground hover:bg-background hover:text-foreground ${focusRing}`}
@@ -303,7 +305,7 @@ function ArtisanRow({
       <div className="flex items-start justify-between gap-2">
         {href ? (
           <Link
-            href={href as Route}
+            href={href as AnyRoute}
             prefetch={false}
             className={`min-w-0 truncate text-sm font-semibold hover:underline ${focusRing} rounded-sm`}
           >
@@ -485,7 +487,7 @@ export function CellPanel({
                 vue: "campagnes",
                 nouvelle: cell.sector > 0 ? cell.key : cell.trade,
                 campagne: null,
-              }) as Route
+              }) as AnyRoute
             }
             variant="outline"
             size="sm"

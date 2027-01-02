@@ -1,8 +1,8 @@
 import { ArrowLeft } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.quote;
 const st = fr.pro.sheet;
@@ -51,7 +51,7 @@ export function QuoteHeader({
       }`}
     >
       <Link
-        href={backHref as Route}
+        href={backHref as AnyRoute}
         className="-ml-1 inline-flex min-h-11 min-w-0 items-center gap-2 self-start justify-self-start rounded-md px-1 font-semibold hover:text-primary-strong focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none sm:col-span-3 sm:mb-1"
       >
         <ArrowLeft aria-hidden="true" className="size-5 shrink-0" />
@@ -133,7 +133,7 @@ function QuoteSteps({
               <span aria-hidden="true" className="h-0.5 w-4.5 rounded-full bg-ink/15 sm:w-7" />
             )}
             {s.href ? (
-              <Link href={s.href as Route} className={`${cls} hover:text-foreground`}>
+              <Link href={s.href as AnyRoute} className={`${cls} hover:text-foreground`}>
                 {body}
               </Link>
             ) : (

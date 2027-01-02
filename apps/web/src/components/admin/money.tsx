@@ -1,8 +1,8 @@
 import { TriangleAlert } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 
 /** Chiffre clé d'une page du back-office : libellé, valeur et explication courte. */
 export function SummaryTile({
@@ -69,7 +69,7 @@ export function WebhookAlert({ failures }: { failures: number }) {
         <span>{t.webhooksAlert(failures)}</span>
       </span>
       <Link
-        href={"/admin/technique/notifications" as Route}
+        href={"/admin/technique/notifications" as AnyRoute}
         className="shrink-0 font-medium underline underline-offset-2 sm:ml-auto"
       >
         {t.webhooksLink} →

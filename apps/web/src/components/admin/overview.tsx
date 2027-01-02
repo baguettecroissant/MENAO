@@ -28,11 +28,11 @@ import {
   Wallet,
   XCircle,
 } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { fr } from "@/i18n/fr";
 import type { ActivityItem, NewArtisans, Overview } from "@/lib/admin/overview";
 import { formatDayTime, formatTimeAgo } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.admin.overview;
 const euros = new Intl.NumberFormat("fr-FR", {
@@ -202,7 +202,7 @@ export function ActivityFeed({ items, now }: { items: ActivityItem[]; now: Date 
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             {href ? (
               <Link
-                href={href as Route}
+                href={href as AnyRoute}
                 className="text-sm font-medium underline-offset-2 hover:text-primary-strong hover:underline"
               >
                 {label}
@@ -247,7 +247,7 @@ function FiguresCard({ title, rows, note }: { title: string; rows: Figure[]; not
             <dt className="text-muted-foreground">
               {row.href ? (
                 <Link
-                  href={row.href as Route}
+                  href={row.href as AnyRoute}
                   className="underline-offset-2 hover:text-primary-strong hover:underline"
                 >
                   {row.label}

@@ -11,7 +11,6 @@ import {
 } from "@menao/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { CalendarCheck, Check, Inbox, Link2, Lock, Plug, Receipt, X } from "lucide-react";
-import type { Route } from "next";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Alert, Button, ButtonLink } from "@/components/ui";
@@ -26,6 +25,7 @@ import {
 import { COMPANY_KEY } from "@/lib/artisan/menu-queries";
 import { MONEY_KEY } from "@/lib/artisan/money-data";
 import { formatDay, formatTimeAgo } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { HashFold } from "./hash-fold";
 
 const t = fr.pro.company.einvoice;
@@ -256,7 +256,7 @@ export function CompanyEInvoice({
           <p className="text-[0.8125rem] leading-snug text-muted-foreground">{l.help}</p>
           <EReporting einvoice={einvoice} vat={vat} pending={pending} run={run} />
           <div className="flex flex-wrap gap-2">
-            <ButtonLink href={RECEIVED_HREF as Route} variant="secondary" size="sm">
+            <ButtonLink href={RECEIVED_HREF as AnyRoute} variant="secondary" size="sm">
               <Inbox aria-hidden="true" className="size-4" />
               {l.see}
             </ButtonLink>

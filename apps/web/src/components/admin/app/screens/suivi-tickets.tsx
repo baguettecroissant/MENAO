@@ -2,7 +2,6 @@
 
 import { greetByFirstName } from "@menao/core";
 import { Clock, MessagesSquare } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { useState } from "react";
@@ -37,6 +36,7 @@ import { markTicketJunk, takeTicket } from "@/lib/admin/ticket-actions";
 import { formatDay, formatDayTimeInline, formatPhone } from "@/lib/format";
 import { SplitView, useListBeside } from "../split-view";
 import type { AdminViews } from "@/lib/admin/views";
+import type { AnyRoute } from "@/lib/route";
 import { useAdminView } from "../use-admin-view";
 
 /**
@@ -148,7 +148,7 @@ export function TicketsScreen() {
                       )}
                     </div>
                     <Link
-                      href={`${PATH}/${row.ticket_id}` as Route}
+                      href={`${PATH}/${row.ticket_id}` as AnyRoute}
                       aria-label={t.openTicket(label)}
                       className="font-bold text-foreground underline-offset-2 hover:underline"
                     >
@@ -382,7 +382,7 @@ function TicketSheet({ params }: ScreenProps) {
               ]}
             />
             {ticket.user_id && (
-              <Link href={`/admin/personnes/${ticket.user_id}` as Route} className={link}>
+              <Link href={`/admin/personnes/${ticket.user_id}` as AnyRoute} className={link}>
                 {t.openPerson} →
               </Link>
             )}
@@ -393,14 +393,20 @@ function TicketSheet({ params }: ScreenProps) {
               <ul className="flex flex-col gap-2">
                 {ticket.project_id && (
                   <li>
-                    <Link href={`/admin/demandes/${ticket.project_id}` as Route} className={link}>
+                    <Link
+                      href={`/admin/demandes/${ticket.project_id}` as AnyRoute}
+                      className={link}
+                    >
                       {t.linkedRequest} →
                     </Link>
                   </li>
                 )}
                 {ticket.chantier_id && (
                   <li>
-                    <Link href={`/admin/chantiers/${ticket.chantier_id}` as Route} className={link}>
+                    <Link
+                      href={`/admin/chantiers/${ticket.chantier_id}` as AnyRoute}
+                      className={link}
+                    >
                       {t.linkedChantier}
                       {data.chantier ? ` : ${data.chantier.title}` : ""} →
                     </Link>
@@ -408,7 +414,10 @@ function TicketSheet({ params }: ScreenProps) {
                 )}
                 {review && sees("artisans") && (
                   <li>
-                    <Link href={`/admin/artisans/${review.artisan_id}` as Route} className={link}>
+                    <Link
+                      href={`/admin/artisans/${review.artisan_id}` as AnyRoute}
+                      className={link}
+                    >
                       {fr.admin.activity.title} : {t.review.title.toLowerCase()} →
                     </Link>
                   </li>
@@ -499,7 +508,7 @@ export function TicketBody({ data }: { data: TicketView }) {
         <DetailSection title={t.conversation.title}>
           <p className="text-muted-foreground">{t.conversation.intro}</p>
           <Link
-            href={`/admin/tickets/${ticket.id}/conversation` as Route}
+            href={`/admin/tickets/${ticket.id}/conversation` as AnyRoute}
             prefetch={false}
             className={`${button} inline-flex items-center gap-2 self-start`}
           >

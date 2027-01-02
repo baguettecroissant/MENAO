@@ -1,7 +1,7 @@
-import type { Route } from "next";
 import { RealObject } from "@/components/objects/objects";
 import { ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.company.einvoice.banner;
 
@@ -25,7 +25,7 @@ export function EInvoiceBanner() {
         </p>
       </div>
       <ButtonLink
-        href={"/pro/entreprise#facture-electronique" as Route}
+        href={"/pro/entreprise#facture-electronique" as AnyRoute}
         size="sm"
         className="shrink-0 self-start sm:self-center"
       >

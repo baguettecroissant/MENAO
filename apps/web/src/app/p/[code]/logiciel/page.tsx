@@ -1,6 +1,7 @@
 import { SOFTWARE_PATH, normalizePartnerCode } from "@menao/core";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import type { AnyRoute } from "@/lib/route";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -11,5 +12,5 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 export default async function SoftwareLinkPage({ params }: PageProps<"/p/[code]/logiciel">) {
   const code = normalizePartnerCode((await params).code);
   if (!code) notFound();
-  redirect(`${SOFTWARE_PATH}?p=${code}&direct=1` as Route);
+  redirect(`${SOFTWARE_PATH}?p=${code}&direct=1` as AnyRoute);
 }

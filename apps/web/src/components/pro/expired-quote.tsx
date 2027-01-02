@@ -2,7 +2,6 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
-import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Alert, Button } from "@/components/ui";
@@ -10,6 +9,7 @@ import { fr } from "@/i18n/fr";
 import { PRO_KEY } from "@/lib/artisan/agenda-queries";
 import { renewQuote } from "@/lib/artisan/quote-actions";
 import { reachServer } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.quote.sent;
 
@@ -41,7 +41,7 @@ export function ExpiredQuoteActions({
       }
       await queryClient.invalidateQueries({ queryKey: PRO_KEY });
       const base = `/pro/chantiers/${chantierId}/devis`;
-      router.push((next === "envoi" ? `${base}/envoi` : base) as Route);
+      router.push((next === "envoi" ? `${base}/envoi` : base) as AnyRoute);
     });
   }
 

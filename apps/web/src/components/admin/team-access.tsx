@@ -7,9 +7,9 @@ import {
   type TeamNeed,
   type TeamRightKey,
 } from "@menao/core";
-import type { Route } from "next";
 import Link from "next/link";
 import { createContext, useContext, type ComponentProps, type ReactNode } from "react";
+import type { AnyRoute } from "@/lib/route";
 
 const Access = createContext<TeamAccess>({
   role: "verification",
@@ -58,7 +58,7 @@ export function TeamLink({
   const access = useContext(Access);
   if (!teamAllows(access, need)) return <span>{children}</span>;
   return (
-    <Link href={href as Route} {...props}>
+    <Link href={href as AnyRoute} {...props}>
       {children}
     </Link>
   );

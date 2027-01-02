@@ -1,5 +1,5 @@
 import { availability, parisToday, specialtiesPreview, tradeTitle } from "@menao/core";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
@@ -24,6 +24,7 @@ import { ORGANIZATION_ID } from "@/lib/site/structured-data";
 import { createPublicClient } from "@/lib/supabase/public";
 import { shareImage } from "@/lib/site/images";
 import { SiteAssistantBubble } from "@/components/site/site-assistant-bubble";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.seo;
 
@@ -257,7 +258,7 @@ export default async function TradeCityPage({ params }: PageProps<"/[metier]/[vi
                 <p className="max-w-2xl text-lg leading-relaxed text-pretty text-label lg:text-xl lg:leading-relaxed">
                   {t.none(trade.label, commune.nom)}
                 </p>
-                <ButtonLink href={searchHref as Route} size="lg">
+                <ButtonLink href={searchHref as AnyRoute} size="lg">
                   {t.cta}
                   <ArrowRight aria-hidden="true" className="size-4" />
                 </ButtonLink>
@@ -311,7 +312,7 @@ export default async function TradeCityPage({ params }: PageProps<"/[metier]/[vi
               return (
                 <li key={c.slug} className="border-b border-foreground/14">
                   <Link
-                    href={`/${trade.code}/${c.slug}` as Route}
+                    href={`/${trade.code}/${c.slug}` as AnyRoute}
                     className="group flex min-h-16 items-center justify-between gap-4 rounded-sm py-3 text-lg font-semibold hover:text-primary-strong focus-visible:ring-4 focus-visible:ring-primary/25 focus-visible:outline-none lg:min-h-20 lg:text-xl"
                   >
                     {t.cityTitle(trade.label, c.nom)}
@@ -349,7 +350,7 @@ export default async function TradeCityPage({ params }: PageProps<"/[metier]/[vi
               {tradesWithArtisans.map((tr) => (
                 <li key={tr.code}>
                   <Link
-                    href={`/${tr.code}/${commune.slug}` as Route}
+                    href={`/${tr.code}/${commune.slug}` as AnyRoute}
                     className="inline-flex min-h-11 items-center rounded-pill bg-surface px-5 font-semibold transition-colors hover:text-primary-strong focus-visible:ring-4 focus-visible:ring-primary/25 focus-visible:outline-none"
                   >
                     {t.cityTitle(tr.label, commune.nom)}

@@ -1,10 +1,10 @@
 "use server";
 
 import { isTeam, roleFromAppMetadata } from "@menao/core";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 import { ADMIN_DEMO_COOKIE } from "./demo";
 
@@ -38,5 +38,5 @@ export async function setAdminDemo(formData: FormData): Promise<void> {
   const back = formData.get("retour");
   const path =
     typeof back === "string" && /^\/admin(?:[/?][\w/?=&%.:-]*)?$/.test(back) ? back : "/admin";
-  redirect(path as Route);
+  redirect(path as AnyRoute);
 }

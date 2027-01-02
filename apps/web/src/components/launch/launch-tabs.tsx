@@ -1,7 +1,7 @@
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.admin.launch.tabs;
 
@@ -29,7 +29,7 @@ export function LaunchTabs({ current }: { current: LaunchTab }) {
       {TABS.map((tab) => (
         <Link
           key={tab.key}
-          href={tab.href as Route}
+          href={tab.href as AnyRoute}
           aria-current={tab.key === current ? "page" : undefined}
           className="flex min-h-10 items-center rounded-pill px-4 text-sm whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 aria-[current=page]:bg-foreground aria-[current=page]:font-semibold aria-[current=page]:text-white"
         >

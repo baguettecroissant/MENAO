@@ -1,5 +1,5 @@
 import { ArrowRight, Phone } from "lucide-react";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ProjectSummaryCard } from "@/components/project/project-summary-card";
@@ -11,6 +11,7 @@ import { publicUrl } from "@/lib/project/artisans";
 import { getChantierProjects } from "@/lib/project/chantier";
 import { joinNames } from "@/lib/project/names";
 import { getProjectSummary } from "@/lib/project/summary";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 
 const t = fr.search.request;
@@ -164,7 +165,7 @@ export default async function RequestSentPage({
                 {others.map((p) => (
                   <li key={p.id}>
                     <Link
-                      href={`/recherche/${p.id}/artisans` as Route}
+                      href={`/recherche/${p.id}/artisans` as AnyRoute}
                       className="flex min-h-12 items-center justify-between gap-3 rounded-input border border-border bg-surface px-4 text-sm font-medium transition-colors hover:bg-background"
                     >
                       {t.otherLots.choose(p.trade)}

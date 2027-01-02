@@ -1,11 +1,11 @@
 "use client";
 
-import type { Route } from "next";
 import Link from "next/link";
 import { SearchForm } from "@/components/admin/list-controls";
 import { PageLoading } from "@/components/page-loading";
 import { Card } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { useAdminView } from "../use-admin-view";
 
 const s = fr.admin.search;
@@ -97,7 +97,7 @@ export function AdminSearchScreen() {
                         >
                           <span className="flex min-w-0 flex-col">
                             <Link
-                              href={href as Route}
+                              href={href as AnyRoute}
                               className="font-medium text-primary underline-offset-2 hover:underline"
                             >
                               {r.label}

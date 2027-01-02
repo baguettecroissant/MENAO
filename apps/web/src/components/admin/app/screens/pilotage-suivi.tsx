@@ -2,7 +2,6 @@
 
 import { ACTIVITY_CATEGORIES, aiRates } from "@menao/core";
 import { ChevronLeft } from "lucide-react";
-import type { Route } from "next";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -22,6 +21,7 @@ import { fr } from "@/i18n/fr";
 import { formatDayMonthShort, formatDayTime } from "@/lib/format";
 import { retryEInvoiceEmission } from "@/lib/admin/einvoice-actions";
 import { ADMIN_KEY } from "@/lib/admin/queries";
+import type { AnyRoute } from "@/lib/route";
 import { useAdminView } from "../use-admin-view";
 
 /**
@@ -326,7 +326,7 @@ export function AiScreen() {
                     </StatusBadge>
                     {run.project_id && (
                       <Link
-                        href={`/admin/demandes/${run.project_id}` as Route}
+                        href={`/admin/demandes/${run.project_id}` as AnyRoute}
                         className="shrink-0 font-medium text-primary underline-offset-2 hover:underline"
                       >
                         {t.recent.open}
@@ -549,7 +549,7 @@ export function EInvoicesScreen() {
                   <tr key={row.artisan_id} className="border-t border-border align-top">
                     <td className="py-3 pr-4">
                       <Link
-                        href={`/admin/artisans/${row.artisan_id}` as Route}
+                        href={`/admin/artisans/${row.artisan_id}` as AnyRoute}
                         className="font-medium hover:underline"
                       >
                         {row.raison_sociale || fe.unnamed}
@@ -688,7 +688,7 @@ function EmissionsCard({
                 <tr key={row.invoice_id} className="border-t border-border align-top">
                   <td className="py-3 pr-4">
                     <Link
-                      href={`/admin/artisans/${row.artisan_id}` as Route}
+                      href={`/admin/artisans/${row.artisan_id}` as AnyRoute}
                       className="font-medium hover:underline"
                     >
                       {row.raison_sociale || fe.unnamed}
@@ -919,7 +919,7 @@ export function JournalScreen() {
                     <td className="py-3 pr-4">
                       {row.link ? (
                         <Link
-                          href={row.link as Route}
+                          href={row.link as AnyRoute}
                           className="text-primary underline-offset-2 hover:underline"
                         >
                           {row.cible ?? t.open}

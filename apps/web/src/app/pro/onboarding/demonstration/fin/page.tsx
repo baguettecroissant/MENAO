@@ -1,17 +1,17 @@
 import { Check, Eye, RotateCcw } from "lucide-react";
-import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { ButtonLink, Card, buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { getOnboardingContext } from "@/lib/artisan/context";
 import { SIGNUP_DEMO_PATH } from "@/lib/artisan/signup-demo";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.signupDemo.end;
 
 /** Dernier écran de l'inscription de démonstration (F-339, ADR 0522), puis l'espace de l'artisan. */
 export default async function SignupDemoEndPage() {
   const { demo } = await getOnboardingContext();
-  if (!demo) redirect("/pro/onboarding" as Route);
+  if (!demo) redirect("/pro/onboarding" as AnyRoute);
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-7 pt-4 sm:pt-8">
       <div className="flex flex-col items-center gap-3.5 text-center">

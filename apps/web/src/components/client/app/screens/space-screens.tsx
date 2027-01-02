@@ -12,7 +12,6 @@ import {
   Smartphone,
   Star,
 } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { lazy, Suspense, useState } from "react";
@@ -31,6 +30,7 @@ import { Button, ButtonLink, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { clientQuery } from "@/lib/client/queries";
 import { rehirePath } from "@/lib/project/paths";
+import type { AnyRoute } from "@/lib/route";
 import { frenchSpacing } from "@/lib/site/typography";
 
 const t = fr.clientSpace;
@@ -134,7 +134,7 @@ export function ArtisansScreen() {
                       </p>
                     ) : artisan.status === "cloture" ? (
                       <TextLink
-                        href={`/mon-espace/chantiers/${artisan.chantierId}/avis` as Route}
+                        href={`/mon-espace/chantiers/${artisan.chantierId}/avis` as AnyRoute}
                         className="self-start text-sm font-semibold"
                       >
                         {fr.chantier.reviewInvite.cta(artisan.name)}
@@ -145,7 +145,7 @@ export function ArtisansScreen() {
                   <div className="mt-auto flex flex-col gap-2 pt-1.5">
                     <ButtonLink
                       href={
-                        rehirePath(artisan.artisanId, artisan.chantierId, artisan.name) as Route
+                        rehirePath(artisan.artisanId, artisan.chantierId, artisan.name) as AnyRoute
                       }
                       size="md"
                     >
@@ -153,13 +153,13 @@ export function ArtisansScreen() {
                     </ButtonLink>
                     <div className="flex gap-2">
                       <Link
-                        href={`/mon-espace/chantiers/${artisan.chantierId}` as Route}
+                        href={`/mon-espace/chantiers/${artisan.chantierId}` as AnyRoute}
                         className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-border-strong bg-surface px-4 text-[0.9375rem] font-semibold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
                       >
                         {a.chantier}
                       </Link>
                       <Link
-                        href={`/mon-espace/messages/${artisan.chantierId}` as Route}
+                        href={`/mon-espace/messages/${artisan.chantierId}` as AnyRoute}
                         aria-label={a.write(artisan.name)}
                         className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border-strong bg-surface hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
                       >
@@ -278,7 +278,7 @@ export function HelpScreen() {
               setAssistant(false);
               const params = new URLSearchParams({ q: draft.description });
               if (draft.trade) params.set("metier", draft.trade);
-              router.push(`/mon-espace/nouvelle-demande?${params}` as Route);
+              router.push(`/mon-espace/nouvelle-demande?${params}` as AnyRoute);
             }}
           />
         </Suspense>

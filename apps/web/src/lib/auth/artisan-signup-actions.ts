@@ -17,10 +17,10 @@ import {
   emailCodeSchema,
   passwordSchema,
 } from "@menao/validation";
-import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 import { confirmUrlFor } from "./confirm-url";
 import { authErrorMessage } from "./errors";
@@ -148,7 +148,7 @@ export async function verifyArtisanEmailCode(input: {
   });
   if (error) return { error: t.code.invalid };
   await Promise.all([checkSiret(supabase), keepTypedPassword(supabase, input.password)]);
-  redirect(arrivalPath(input.offer) as Route);
+  redirect(arrivalPath(input.offer) as AnyRoute);
 }
 
 export async function resendArtisanEmailCode(
@@ -217,5 +217,5 @@ export async function completeArtisanOAuthSignup(input: {
   if (error) return { error: error.code === "22023" ? error.message : fr.errors.generic };
   await supabase.auth.refreshSession();
   await checkSiret(supabase);
-  redirect(arrivalPath(input.offer) as Route);
+  redirect(arrivalPath(input.offer) as AnyRoute);
 }

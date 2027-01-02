@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowRight, Check, LockKeyhole } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -9,6 +8,7 @@ import { buttonClasses, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { useSignupDraft } from "@/lib/artisan/signup-draft";
 import { usePartnerCode } from "@/lib/partners/use-partner-code";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.landing.campaign;
 const VISIBLE = 8;
@@ -124,7 +124,7 @@ export function CampaignSignupLink({
   const code = usePartnerCode();
   const href = code ? `/pro/inscription?p=${encodeURIComponent(code)}` : "/pro/inscription";
   return (
-    <Link href={href as Route} className={className ?? buttonClasses({ size: "lg", block })}>
+    <Link href={href as AnyRoute} className={className ?? buttonClasses({ size: "lg", block })}>
       {fr.pro.landing.hero.signUp}
       {arrow && <ArrowRight aria-hidden="true" className="size-4" />}
     </Link>

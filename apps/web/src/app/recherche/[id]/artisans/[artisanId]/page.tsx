@@ -1,5 +1,5 @@
 import { ArrowLeft, Check } from "lucide-react";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArtisanDoor } from "@/components/artisan-profile/artisan-door";
@@ -14,6 +14,7 @@ import { ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { getArtisanProfile, getArtisanReviews, publicUrl } from "@/lib/project/artisans";
 import { sendPagePath } from "@/lib/project/paths";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 
 const t = fr.search.profile;
@@ -56,10 +57,10 @@ export default async function ArtisanProfilePage({
   }));
   const photos = profile.photos.map((p) => publicUrl(supabase, "portfolio", p));
   const avatar = profile.avatar_path ? publicUrl(supabase, "avatars", profile.avatar_path) : null;
-  const requestHref = sendPagePath(id, [profile.id]) as Route;
+  const requestHref = sendPagePath(id, [profile.id]) as AnyRoute;
   // « Sélectionner cet artisan » (maquette FicheParcoursNette, lot 48) : retour aux artisans
   // trouvés avec cet artisan déjà coché.
-  const selectHref = `/recherche/${id}/artisans?choisi=${profile.id}` as Route;
+  const selectHref = `/recherche/${id}/artisans?choisi=${profile.id}` as AnyRoute;
   const projectLine = [(project.trades as { label: string } | null)?.label, project.ville_nom]
     .filter(Boolean)
     .join(" · ");
@@ -84,7 +85,7 @@ export default async function ArtisanProfilePage({
         tradeCode={profileTradeCode(profile, project.trade_code)}
         top={
           <Link
-            href={`/recherche/${id}/artisans` as Route}
+            href={`/recherche/${id}/artisans` as AnyRoute}
             className="inline-flex min-h-touch items-center gap-1.5 text-[0.9375rem] font-semibold hover:text-foreground"
           >
             <ArrowLeft aria-hidden="true" className="size-4" />

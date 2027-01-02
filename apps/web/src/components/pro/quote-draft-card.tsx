@@ -4,7 +4,6 @@ import { settingsHref } from "@/lib/artisan/settings-paths";
 import { formatQuantity } from "@menao/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
@@ -16,6 +15,7 @@ import { prepareQuoteDraft, settleQuoteDraft } from "@/lib/artisan/quote-actions
 import { quoteEditorKey } from "@/lib/artisan/quote-editor-queries";
 import type { QuoteDraftCardState } from "@/lib/artisan/quote-auto-draft";
 import { reachServer } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 import { sheetCard } from "./sheet";
 
 const t = fr.pro.quoteDraft;
@@ -91,7 +91,7 @@ export function QuoteDraftCard({
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
-  const editorHref = chantierId ? (`${base}/chantiers/${chantierId}/devis` as Route) : null;
+  const editorHref = chantierId ? (`${base}/chantiers/${chantierId}/devis` as AnyRoute) : null;
 
   useEffect(() => {
     if (state.kind !== "preparing" || example) return;
@@ -270,7 +270,7 @@ export function QuoteDraftCard({
         <p className="rounded-input bg-primary-softer px-3.5 py-2.5 text-sm">
           {t.hourPrice}{" "}
           <Link
-            href={`${base}/devis/reglages` as Route}
+            href={`${base}/devis/reglages` as AnyRoute}
             className="font-semibold text-primary-strong hover:underline"
           >
             {t.hourPriceLink}

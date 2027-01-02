@@ -10,7 +10,6 @@ import {
 } from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { notFound, useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useEffect, type ReactNode } from "react";
@@ -28,6 +27,7 @@ import { commercialQuery } from "@/lib/commercial/queries";
 import type { CommercialViews } from "@/lib/commercial/views";
 import { frenchSpacing } from "@/lib/site/typography";
 import { formatDay } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 /**
  * « Bien démarrer » et ses modules de formation, affichés par le navigateur (navigation sans
@@ -68,7 +68,7 @@ function ViewLink({ href, label }: { href: string | null; label: string }) {
 
 function ActionLink({ href, label, primary }: { href: string; label: string; primary: boolean }) {
   return (
-    <ButtonLink href={href as Route} variant={primary ? "primary" : "secondary"} size="sm">
+    <ButtonLink href={href as AnyRoute} variant={primary ? "primary" : "secondary"} size="sm">
       {label}
     </ButtonLink>
   );
@@ -256,7 +256,7 @@ export function StartScreen() {
   // À la connexion : la page du serveur renvoie déjà vers « Aujourd'hui » ; même règle ici.
   const goToday = arrival && data?.kind === "ok" && data.goToday;
   useEffect(() => {
-    if (goToday) router.replace("/commercial/journee" as Route);
+    if (goToday) router.replace("/commercial/journee" as AnyRoute);
   }, [goToday, router]);
   if (!data || goToday) return <PageLoading />;
 
@@ -401,7 +401,7 @@ function StartContent({ data }: { data: StartView }) {
             </div>
           </section>
           <Link
-            href={"/commercial/aide" as Route}
+            href={"/commercial/aide" as AnyRoute}
             className="group flex items-center gap-4 rounded-card bg-surface p-4 shadow-card transition-shadow hover:shadow-[0_8px_24px_rgb(17_23_40/0.08)] sm:px-5"
           >
             <RealObject name="lettre" className="size-12" />
@@ -448,7 +448,7 @@ export function FormationScreen({ params }: ScreenProps) {
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
         <div className="flex items-center justify-between gap-3">
           <Link
-            href={"/commercial/demarrer" as Route}
+            href={"/commercial/demarrer" as AnyRoute}
             className="inline-flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground"
           >
             <ChevronLeft aria-hidden="true" className="size-4" />
@@ -478,7 +478,7 @@ export function FormationScreen({ params }: ScreenProps) {
             ))}
           </ol>
           <Link
-            href={`/commercial/guide/${content.guideSlug}` as Route}
+            href={`/commercial/guide/${content.guideSlug}` as AnyRoute}
             className="inline-flex items-center gap-2 self-start text-sm font-semibold text-primary-strong hover:underline"
           >
             <BookOpen aria-hidden="true" className="size-4" />

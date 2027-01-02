@@ -1,7 +1,7 @@
 import { Receipt } from "lucide-react";
-import type { Route } from "next";
 import { ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.company.vat.banner;
 
@@ -24,7 +24,7 @@ export function VatBanner() {
         </p>
       </div>
       <ButtonLink
-        href={"/pro/entreprise#tva" as Route}
+        href={"/pro/entreprise#tva" as AnyRoute}
         size="sm"
         className="shrink-0 self-start sm:self-center"
       >

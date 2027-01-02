@@ -1,10 +1,10 @@
 import { ArrowLeft } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { A4Page } from "@/components/a4-page";
 import { PrintButton } from "@/app/pro/cartes-de-visite/print-button";
 import { fr } from "@/i18n/fr";
 import type { Statement } from "@/lib/commercial/gains";
+import type { AnyRoute } from "@/lib/route";
 import { InvoiceSheet, StatementSheet } from "./statement-document";
 
 const t = fr.commercialGains.document;
@@ -28,7 +28,7 @@ export function DocumentView({
       <A4Page margin={14} />
       <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
         <Link
-          href={back as Route}
+          href={back as AnyRoute}
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />

@@ -1,6 +1,6 @@
-import type { Route } from "next";
 import Link from "next/link";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.quote.tabs;
 
@@ -22,7 +22,7 @@ export function QuoteTabs({
         {tabs.map((tab) => (
           <Link
             key={tab.key}
-            href={tab.href as Route}
+            href={tab.href as AnyRoute}
             aria-current={active === tab.key ? "page" : undefined}
             className="flex min-h-12 flex-1 items-center justify-center border-b-2 border-transparent text-sm text-muted-foreground hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none aria-[current=page]:border-primary aria-[current=page]:font-medium aria-[current=page]:text-primary-strong"
           >

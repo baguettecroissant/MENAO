@@ -1,12 +1,12 @@
 "use server";
 
 import { commercialPaceFormSchema, paceSettingsFormSchema } from "@menao/validation";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
+import type { AnyRoute } from "@/lib/route";
 import { requireAct } from "./guard";
 
 const t = fr.admin.launch.pace;
@@ -71,7 +71,7 @@ export async function savePaceSettings(_prev: FormState, formData: FormData): Pr
   });
   if (error) return { error: dbError(error), values };
   revalidatePace();
-  redirect(`${PATH}?fait=reglages` as Route);
+  redirect(`${PATH}?fait=reglages` as AnyRoute);
 }
 
 /**
@@ -97,5 +97,5 @@ export async function saveCommercialPace(_prev: FormState, formData: FormData): 
   });
   if (error) return { error: dbError(error), values };
   revalidatePace();
-  redirect(`${PATH}/reglages?fait=objectif#objectifs-propres` as Route);
+  redirect(`${PATH}/reglages?fait=objectif#objectifs-propres` as AnyRoute);
 }

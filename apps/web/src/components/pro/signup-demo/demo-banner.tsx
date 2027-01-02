@@ -1,10 +1,10 @@
 "use client";
 
 import { ChevronDown, Eye, Layers, RotateCcw, X } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.signupDemo;
 
@@ -75,7 +75,7 @@ export function SignupDemoBanner() {
             <RotateCcw aria-hidden="true" className="size-[1.0625rem] shrink-0 text-example" />
             {t.restart}
           </a>
-          <Link href={"/pro/onboarding" as Route} onClick={() => setOpen(false)} className={row}>
+          <Link href={"/pro/onboarding" as AnyRoute} onClick={() => setOpen(false)} className={row}>
             <Layers aria-hidden="true" className="size-[1.0625rem] shrink-0 text-example" />
             {t.steps}
           </Link>

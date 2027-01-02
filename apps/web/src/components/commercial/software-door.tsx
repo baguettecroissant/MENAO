@@ -4,6 +4,7 @@ import { SOFTWARE_PATH } from "@menao/core";
 import type { Route } from "next";
 import { useState, type ReactNode } from "react";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { frenchSpacing } from "@/lib/site/typography";
 
 const t = fr.pro.software.door;
@@ -31,7 +32,7 @@ export function SoftwareDoor({
   children: (door: Door) => ReactNode;
 }) {
   const [copied, setCopied] = useState(false);
-  const href = (code ? `/p/${code}/logiciel` : SOFTWARE_PATH) as Route;
+  const href = (code ? `/p/${code}/logiciel` : SOFTWARE_PATH) as AnyRoute;
   const share = async () => {
     const url = new URL(href, window.location.origin).href;
     try {

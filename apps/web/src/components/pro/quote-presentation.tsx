@@ -12,7 +12,6 @@ import {
 import { quoteDocumentModel, type QuotePdfData } from "@menao/documents";
 import { useQueryClient } from "@tanstack/react-query";
 import { Eye, Receipt } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useId, useState, useTransition, type ReactNode } from "react";
 import { Alert, Button, Card, inputClasses } from "@/components/ui";
@@ -21,6 +20,7 @@ import { QUOTE_SETTINGS_KEY } from "@/lib/artisan/quote-settings-queries";
 import { saveQuotePresentation } from "@/lib/artisan/quote-settings-actions";
 import type { QuoteSettingsView } from "@/lib/artisan/quote-settings-view";
 import { reachServer } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 import { QuotePaper } from "./quote-paper";
 
 const t = fr.pro.quoteSettings.presentation;
@@ -185,7 +185,7 @@ export function QuotePresentation({ initial }: { initial: QuoteSettingsView["pre
               <p className="text-[0.8125rem] text-muted-foreground">
                 {t.vatExemptSource}{" "}
                 <Link
-                  href={"/pro/entreprise#tva" as Route}
+                  href={"/pro/entreprise#tva" as AnyRoute}
                   className="font-semibold text-primary-strong hover:underline"
                 >
                   {t.vatExemptLink}
@@ -273,7 +273,7 @@ export function QuotePresentation({ initial }: { initial: QuoteSettingsView["pre
               <span className="text-[0.8125rem] text-muted-foreground">{t.scheduleSource}</span>
             </span>
             <Link
-              href={"/pro/devis/reglages?bloc=conditions" as Route}
+              href={"/pro/devis/reglages?bloc=conditions" as AnyRoute}
               className="shrink-0 text-sm font-semibold text-primary-strong hover:underline"
             >
               {t.scheduleLink} →

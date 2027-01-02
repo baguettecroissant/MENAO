@@ -1,12 +1,12 @@
 "use server";
 
 import { RAISE_ROUNDINGS, parseRaise } from "@menao/core";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
+import type { AnyRoute } from "@/lib/route";
 import { refreshWorkPrices } from "./library";
 import { requireTeamPermission } from "./space";
 
@@ -34,7 +34,7 @@ export async function raisePrices(_prev: FormState, formData: FormData): Promise
   await refreshWorkPrices(supabase);
   revalidatePath(BASE);
   // `hausse` : la Bibliothèque attend ses données fraîches (mode appli, ADR 0412).
-  redirect(`${BASE}?${supplies && !works ? "vue=fournitures&" : ""}hausse=1` as Route);
+  redirect(`${BASE}?${supplies && !works ? "vue=fournitures&" : ""}hausse=1` as AnyRoute);
 }
 
 /** Annulation de la dernière hausse, dans les 24 h. */
@@ -46,5 +46,5 @@ export async function undoRaise(_prev: FormState, formData: FormData): Promise<F
   if (error || data === null) return { error: t.undoFailed };
   await refreshWorkPrices(supabase);
   revalidatePath(BASE);
-  redirect(`${BASE}?annule=${data}` as Route);
+  redirect(`${BASE}?annule=${data}` as AnyRoute);
 }

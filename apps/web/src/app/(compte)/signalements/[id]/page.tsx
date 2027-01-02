@@ -1,5 +1,5 @@
 import { ArrowLeft } from "lucide-react";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { TicketPhotoUpload } from "@/components/dispute/ticket-photo-upload";
@@ -9,6 +9,7 @@ import { Alert, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { signedUrlMap } from "@/lib/chantier/storage";
 import { formatDateNumeric } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 
 const t = fr.dispute;
@@ -26,7 +27,8 @@ export default async function TicketPage({ params }: PageProps<"/signalements/[i
   if (!UUID.test(id)) notFound();
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
-  if (!auth || auth.claims.is_anonymous) redirect(`/connexion?next=/signalements/${id}` as Route);
+  if (!auth || auth.claims.is_anonymous)
+    redirect(`/connexion?next=/signalements/${id}` as AnyRoute);
   const [{ data: ticket }, { data: rows }] = await Promise.all([
     supabase
       .from("tickets")
@@ -43,7 +45,7 @@ export default async function TicketPage({ params }: PageProps<"/signalements/[i
   ]);
   if (!ticket) notFound();
   // Autre échange (message de contact, dossier, suppression du compte) : page dédiée (ADR 0041).
-  if (ticket.type !== "litige") redirect(`/echanges/${id}` as Route);
+  if (ticket.type !== "litige") redirect(`/echanges/${id}` as AnyRoute);
   if (!ticket.chantiers) notFound();
   const chantier = ticket.chantiers;
   const chantierHref =
@@ -69,7 +71,7 @@ export default async function TicketPage({ params }: PageProps<"/signalements/[i
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
         <Link
-          href={chantierHref as Route}
+          href={chantierHref as AnyRoute}
           className="inline-flex items-center gap-1.5 self-start rounded-sm text-sm font-semibold text-muted-foreground hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
@@ -126,7 +128,7 @@ export default async function TicketPage({ params }: PageProps<"/signalements/[i
           <aside className="flex flex-col gap-1 rounded-card border border-border bg-surface p-5 shadow-card lg:sticky lg:top-24">
             <p className="text-sm font-semibold text-muted-foreground">{t.chantierLabel}</p>
             <Link
-              href={chantierHref as Route}
+              href={chantierHref as AnyRoute}
               className="font-bold underline-offset-2 hover:underline"
             >
               {chantier.title}

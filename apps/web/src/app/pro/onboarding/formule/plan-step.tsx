@@ -8,7 +8,6 @@ import {
   strikePriceCents,
 } from "@menao/core";
 import { secondYearPriceCents } from "@menao/documents";
-import type { Route } from "next";
 import Link from "next/link";
 import {
   AiAgentsCard,
@@ -31,6 +30,7 @@ import { FreeMonthsBanner } from "./free-months";
 import { ManageSubscription, PlanCheckout } from "./plan-forms";
 import { PaymentsSoonCard } from "@/components/site/launch-notice";
 import { getFreeMonthsCalendar, paymentsOpen } from "@/lib/launch";
+import type { AnyRoute } from "@/lib/route";
 import { loadPlanGains } from "@/lib/site/pro-plans";
 
 const t = fr.pro.onboarding.plans;
@@ -230,7 +230,7 @@ export async function PlanStep({
               )}
               {contract?.signed_at && (
                 <Link
-                  href={"/pro/contrat?signe=1" as Route}
+                  href={"/pro/contrat?signe=1" as AnyRoute}
                   prefetch={false}
                   target="_blank"
                   className={`self-start rounded-sm text-sm font-semibold text-primary-strong underline ${focusRing}`}

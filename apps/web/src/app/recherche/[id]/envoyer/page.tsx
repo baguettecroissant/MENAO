@@ -1,7 +1,7 @@
 import { roleFromAppMetadata } from "@menao/core";
 import { artisanSelectionSchema, lotSelectionSchema } from "@menao/validation";
 import { ArrowLeft } from "lucide-react";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ProjectSummaryBand, ProjectSummaryCard } from "@/components/project/project-summary-card";
@@ -19,6 +19,7 @@ import {
   signInForRequest,
   signUpForRequest,
 } from "@/lib/project/request-actions";
+import type { AnyRoute } from "@/lib/route";
 import { AccountStep } from "./account-step";
 import { RequestForm } from "./request-form";
 
@@ -43,7 +44,8 @@ export default async function SendRequestPage({
     requested.length === 0 && lotValues.length > 0
       ? { success: true as const, data: [] as string[] }
       : artisanSelectionSchema.safeParse(requested);
-  if (!selection.success || !lotSelection.success) redirect(`/recherche/${id}/artisans` as Route);
+  if (!selection.success || !lotSelection.success)
+    redirect(`/recherche/${id}/artisans` as AnyRoute);
   const lotIds = lotSelection.data.map((lot) => lot.projectId);
 
   const supabase = await createClient();
@@ -73,7 +75,7 @@ export default async function SendRequestPage({
     }
     notFound();
   }
-  if (project.status === "brouillon") redirect(`/recherche/${id}` as Route);
+  if (project.status === "brouillon") redirect(`/recherche/${id}` as AnyRoute);
 
   const [matches, { data: sent }, { data: lotRows }] = await Promise.all([
     selection.data.length ? matchArtisans(supabase, id, 20) : Promise.resolve([]),
@@ -111,7 +113,7 @@ export default async function SendRequestPage({
       }),
     )
   ).filter((lot) => lot !== null);
-  if (chosen.length === 0 && lots.length === 0) redirect(`/recherche/${id}/artisans` as Route);
+  if (chosen.length === 0 && lots.length === 0) redirect(`/recherche/${id}/artisans` as AnyRoute);
   const context = {
     projectId: id,
     artisanIds: chosen.map((a) => a.artisan_id),
@@ -222,7 +224,7 @@ export default async function SendRequestPage({
         </aside>
         <div className="flex min-w-0 flex-col gap-6">
           <Link
-            href={backHref as Route}
+            href={backHref as AnyRoute}
             className="rq-on inline-flex items-center gap-1.5 self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft aria-hidden="true" className="size-4" />

@@ -7,7 +7,7 @@ import {
   exampleTenders,
 } from "@menao/core";
 import { FileSpreadsheet, MessagesSquare } from "lucide-react";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExampleBadge } from "@/components/pro/examples";
@@ -20,6 +20,7 @@ import { fr } from "@/i18n/fr";
 import { exampleHouseDossier, examplePlanDossier } from "@/lib/artisan/example-plan";
 import { EXAMPLES_BASE, requireExampleViewer } from "@/lib/artisan/examples";
 import { planStage } from "@/lib/artisan/plan-view";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.tenders;
 const LIST = `${EXAMPLES_BASE}/demandes/appels-offres`;
@@ -123,7 +124,7 @@ function ExamplePlans({
               {/* La discussion d'exemple porte sur l'appartement. */}
               {!house && (
                 <Link
-                  href={`${base}/demander${choices ? `?choix=${choices}` : ""}` as Route}
+                  href={`${base}/demander${choices ? `?choix=${choices}` : ""}` as AnyRoute}
                   className={`${buttonClasses({ variant: "dark", block: false })} gap-2 max-sm:min-h-11 max-sm:px-4`}
                 >
                   <MessagesSquare aria-hidden="true" className="size-4" />
@@ -135,7 +136,7 @@ function ExamplePlans({
         />
         {house && (
           <Link
-            href={`${LIST}/${EXAMPLE_HOUSE_DPGF_ID}#controle` as Route}
+            href={`${LIST}/${EXAMPLE_HOUSE_DPGF_ID}#controle` as AnyRoute}
             className="inline-flex items-center gap-2 text-sm font-semibold text-primary-strong underline-offset-2 hover:underline"
           >
             <FileSpreadsheet aria-hidden="true" className="size-4 shrink-0" />

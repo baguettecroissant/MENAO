@@ -2,7 +2,6 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ChevronLeft } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect } from "react";
@@ -17,6 +16,7 @@ import { fr } from "@/i18n/fr";
 import { commercialKey, commercialQuery } from "@/lib/commercial/queries";
 import { frenchSpacing } from "@/lib/site/typography";
 import { parseLaunchView } from "@/lib/launch/board";
+import type { AnyRoute } from "@/lib/route";
 
 /**
  * Écrans du groupe « journee » de l'espace commercial, affichés par le navigateur (navigation sans
@@ -80,7 +80,7 @@ export function AnnouncementsScreen() {
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
         <Link
-          href={"/commercial/outils" as Route}
+          href={"/commercial/outils" as AnyRoute}
           className="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
@@ -108,7 +108,7 @@ export function ObjectionScreen() {
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 py-6 sm:gap-7 sm:px-6 sm:py-10 lg:px-10">
         <Link
-          href={"/commercial/outils" as Route}
+          href={"/commercial/outils" as AnyRoute}
           className="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
@@ -152,7 +152,7 @@ export function NotificationsScreen() {
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
         <Link
-          href={"/commercial/demarrer" as Route}
+          href={"/commercial/demarrer" as AnyRoute}
           className="inline-flex items-center gap-1 self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
         >
           <ChevronLeft aria-hidden="true" className="size-4" />

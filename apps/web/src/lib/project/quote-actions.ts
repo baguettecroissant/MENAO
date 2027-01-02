@@ -3,13 +3,13 @@
 import { LEGAL_DOCUMENT_VERSIONS, SIGNATURE_CONSENTS } from "@menao/core";
 import { quoteRevisionSchema, refuseQuoteSchema, signatureConsentsSchema } from "@menao/validation";
 import { FunctionsHttpError } from "@supabase/supabase-js";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { checkbox, text, type FormState } from "@/lib/auth/form";
 import { env } from "@/env";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 
 const t = fr.clientQuote;
@@ -111,7 +111,7 @@ export async function startSignature(
         : null;
     return { error: body?.message ?? t.signature.unavailable, values };
   }
-  redirect(data.url as Route);
+  redirect(data.url as AnyRoute);
 }
 
 /**
@@ -134,5 +134,5 @@ export async function payDeposit(quoteId: string, installments: boolean): Promis
     const closed = error instanceof FunctionsHttpError && error.context.status === 503;
     return { error: body?.message ?? (closed ? fr.launch.paymentsClosed : t.deposit.unavailable) };
   }
-  redirect(data.url as Route);
+  redirect(data.url as AnyRoute);
 }

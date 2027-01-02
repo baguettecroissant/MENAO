@@ -62,6 +62,7 @@ import { placeOf, titleOf, townOf, type AgendaChantierLook } from "./look";
 import { MonthGrid, MonthPicker } from "./month-view";
 import { NavLink, useAgendaNavigate } from "./nav";
 import { WeatherSource } from "@/components/pro/live/weather-line";
+import type { AnyRoute } from "@/lib/route";
 import { PlanningList, periodText } from "./planning-list";
 import { SearchDrawer } from "./search-drawer";
 import { WeekColumns } from "./week-columns";
@@ -230,7 +231,7 @@ export function AgendaBoard({
   const hrefFor = (v: AgendaView, d: string) => `${base}/agenda?vue=${v}&date=${d}`;
   const navigate = useAgendaNavigate();
   const go = (v: AgendaView, d: string) =>
-    navigate ? navigate(hrefFor(v, d)) : router.push(hrefFor(v, d) as Route, { scroll: false });
+    navigate ? navigate(hrefFor(v, d)) : router.push(hrefFor(v, d) as AnyRoute, { scroll: false });
 
   // Équipe : le patron (ce qui n'est attribué à personne), puis chaque membre (ses chantiers).
   const people = useMemo(() => {
@@ -417,7 +418,7 @@ export function AgendaBoard({
     view === "semaine" ? periodText(days[0] ?? date, days[days.length - 1] ?? date) : monthTitle;
   const away = view === "mois" ? !date.startsWith(today.slice(0, 7)) : !days.includes(today);
   const assigned = chosen && team ? works.filter((w) => chosen.has(asItem(w))) : works;
-  const availabilityHref = (example ? "#" : "/pro/agenda/disponibilites") as Route;
+  const availabilityHref = (example ? "#" : "/pro/agenda/disponibilites") as AnyRoute;
   const withdrawn = availability.kind !== "disponible";
   const listOnly = view !== "mois";
 

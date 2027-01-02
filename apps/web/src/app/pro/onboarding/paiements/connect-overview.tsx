@@ -1,10 +1,10 @@
 import type { ConnectOverview, Payout } from "@menao/core";
 import { ArrowDownToLine, CalendarClock, Landmark, Wallet } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { Alert, buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatDay } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.onboarding.connect.overview;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -97,7 +97,7 @@ export function ConnectOverviewPanel({
             </div>
           )}
           <Link
-            href={"/pro/argent/solde" as Route}
+            href={"/pro/argent/solde" as AnyRoute}
             className={buttonClasses({ variant: "secondary", block: false })}
           >
             {t.open}

@@ -1,11 +1,11 @@
 "use server";
 
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import type { FormState } from "@/lib/auth/form";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -30,5 +30,5 @@ export async function chooseSlot(
     return { error: error?.code === "22023" ? error.message : fr.errors.generic };
   }
   revalidatePath("/mon-espace", "layout");
-  redirect(`/mon-espace/chantiers/${chantierId}` as Route);
+  redirect(`/mon-espace/chantiers/${chantierId}` as AnyRoute);
 }

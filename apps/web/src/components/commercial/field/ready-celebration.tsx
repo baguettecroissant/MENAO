@@ -9,6 +9,7 @@ import { RealObject } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
 import { markBadgeSeen } from "@/lib/commercial/onboarding-actions";
 import { reachServer } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.commercialField.start.ready;
 
@@ -66,7 +67,7 @@ export function ReadyCelebration({
         <Button
           type="button"
           disabled={pending}
-          onClick={() => leave("/commercial/tournee" as Route)}
+          onClick={() => leave("/commercial/tournee" as AnyRoute)}
         >
           <MapIcon aria-hidden="true" className="size-4" />
           {t.cta}

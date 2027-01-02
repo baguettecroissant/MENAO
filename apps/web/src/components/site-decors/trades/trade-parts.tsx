@@ -1,9 +1,9 @@
 import { ArrowRight, Check } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Breadcrumbs, type Crumb } from "@/components/site/breadcrumbs";
 import { ButtonLink } from "@/components/ui";
+import type { AnyRoute } from "@/lib/route";
 import { frenchSpacing } from "@/lib/site/typography";
 import { SceneHero } from "../scene-hero";
 import { SITE } from "../shots";
@@ -55,7 +55,7 @@ export function TradeHead({
   works?: { title: string; subtitle: string; items: readonly { code: string; label: string }[] };
 }) {
   const button = (
-    <ButtonLink href={cta.href as Route} size="lg">
+    <ButtonLink href={cta.href as AnyRoute} size="lg">
       {cta.label}
       <ArrowRight aria-hidden="true" className="size-4" />
     </ButtonLink>
@@ -122,7 +122,7 @@ export function TradeHead({
 export function OtherSide({ href, children }: { href: string; children: ReactNode }) {
   return (
     <Link
-      href={href as Route}
+      href={href as AnyRoute}
       className="group inline-flex items-center gap-2 rounded-sm text-lg leading-snug font-semibold text-primary-strong hover:underline focus-visible:ring-4 focus-visible:ring-primary/25 focus-visible:outline-none"
     >
       <span className="text-pretty">{children}</span>

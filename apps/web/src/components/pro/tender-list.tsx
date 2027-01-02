@@ -8,7 +8,6 @@ import {
   type TenderStatus,
 } from "@menao/core";
 import { Building2 } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 import { ExampleBadge } from "@/components/pro/examples";
@@ -17,6 +16,7 @@ import { TENDER_STATUSES, TENDER_TONES, tenderTone } from "@/components/pro/tend
 import { fr } from "@/i18n/fr";
 import type { TenderRow } from "@/lib/artisan/tenders";
 import { formatDay } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.tenders;
 const b = t.board;
@@ -330,7 +330,7 @@ function TenderCard({
   const className = `relative flex h-full flex-col gap-3 overflow-hidden p-[1.125rem] pt-5 ${card}`;
   return href ? (
     <Link
-      href={href as Route}
+      href={href as AnyRoute}
       aria-label={label}
       className={`${className} transition-shadow hover:shadow-raised ${focusRing}`}
     >

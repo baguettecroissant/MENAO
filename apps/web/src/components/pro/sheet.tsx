@@ -1,7 +1,7 @@
 import { ArrowLeft } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import type { AnyRoute } from "@/lib/route";
 
 /**
  * Briques des fiches de l'espace pro (refonte « Nette », ADR 0246) : en-tête à grand titre, gros
@@ -64,7 +64,7 @@ export function SheetHeader({
         />
         <div className="flex flex-1 flex-col gap-4 p-5 sm:p-6">
           <Link
-            href={backHref as Route}
+            href={backHref as AnyRoute}
             className="inline-flex items-center gap-1 self-start rounded-md text-sm font-semibold text-white/85 hover:text-white focus-visible:ring-4 focus-visible:ring-white/40 focus-visible:outline-none"
           >
             <ArrowLeft aria-hidden="true" className="size-4" />
@@ -87,7 +87,7 @@ export function SheetHeader({
   return (
     <div className="flex flex-col gap-4">
       <Link
-        href={backHref as Route}
+        href={backHref as AnyRoute}
         className="inline-flex items-center gap-1 self-start rounded-md text-sm font-semibold text-muted-foreground hover:text-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
       >
         <ArrowLeft aria-hidden="true" className="size-4" />
@@ -135,7 +135,7 @@ export function SheetTop({
   return (
     <div className="flex flex-col gap-3 sm:gap-5">
       <Link
-        href={backHref as Route}
+        href={backHref as AnyRoute}
         className="-mx-1 inline-flex min-h-9 items-center gap-2 self-start rounded-md px-1 text-[0.9375rem] font-semibold hover:text-ink focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
       >
         <ArrowLeft aria-hidden="true" className="size-[1.125rem]" />

@@ -13,7 +13,6 @@ import {
   type SecretaryLine,
 } from "@menao/core";
 import { Check, ChevronLeft } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -32,6 +31,7 @@ import {
 } from "@/lib/artisan/secretary-actions";
 import { formatPhone } from "@/lib/format";
 import type { QrData } from "@/lib/qr";
+import type { AnyRoute } from "@/lib/route";
 
 const tl = fr.pro.secretaryPage.line;
 const primary =
@@ -240,7 +240,7 @@ export function SecretaryConnect({
                 <strong className="text-sm">{tl.targetMissingTitle}</strong>
                 <span className="text-sm leading-[1.45]">{tl.targetMissing}</span>
                 <Link
-                  href={"/contact" as Route}
+                  href={"/contact" as AnyRoute}
                   className="text-sm font-semibold underline underline-offset-2 focus-visible:outline-none"
                 >
                   {tl.helpLink}
@@ -335,7 +335,7 @@ export function SecretaryConnect({
               <strong className="text-sm">{tl.helpTitle}</strong>
               <span className="text-sm leading-[1.45] text-muted-foreground">{tl.helpText}</span>
               <Link
-                href={"/contact" as Route}
+                href={"/contact" as AnyRoute}
                 className="text-sm font-semibold text-primary-strong hover:underline focus-visible:underline focus-visible:outline-none"
               >
                 {tl.helpLink}
@@ -359,7 +359,7 @@ export function SecretaryConnect({
               >
                 {check.phase === "running" ? tl.checking : tl.checkNow}
               </button>
-              <Link href={"/pro/secretaire" as Route} className={quiet}>
+              <Link href={"/pro/secretaire" as AnyRoute} className={quiet}>
                 {tl.later}
               </Link>
             </section>
@@ -401,7 +401,7 @@ export function SecretaryConnect({
               </div>
             </dl>
             {hours ? (
-              <Link href={"/pro/secretaire?vue=reglages" as Route} className={primary}>
+              <Link href={"/pro/secretaire?vue=reglages" as AnyRoute} className={primary}>
                 {tl.customize(voice.name)}
               </Link>
             ) : (
@@ -409,7 +409,7 @@ export function SecretaryConnect({
                 <p className="rounded-[1.25rem] bg-warning-soft p-4 text-sm leading-[1.45]">
                   {tl.doneNoHours(words.il)}
                 </p>
-                <Link href={"/pro/secretaire" as Route} className={primary}>
+                <Link href={"/pro/secretaire" as AnyRoute} className={primary}>
                   {tl.doneHours}
                 </Link>
               </>
@@ -443,7 +443,7 @@ export function SecretaryConnect({
             >
               {tl.offConfirm}
             </button>
-            <Link href={"/pro/secretaire" as Route} className={quiet}>
+            <Link href={"/pro/secretaire" as AnyRoute} className={quiet}>
               {tl.offCancel}
             </Link>
           </div>

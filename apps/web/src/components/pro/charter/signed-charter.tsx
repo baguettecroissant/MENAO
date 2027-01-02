@@ -1,5 +1,4 @@
 import { CHARTER_SECTIONS } from "@menao/core";
-import type { Route } from "next";
 import Link from "next/link";
 import {
   charterSheet,
@@ -13,6 +12,7 @@ import {
   ValidatedTag,
 } from "@/components/pro/charter/charter-parts";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.onboarding.charter;
 
@@ -21,7 +21,7 @@ export function SignedCharter({ backHref }: { backHref: string }) {
   return (
     <div className="flex flex-col gap-5">
       <Link
-        href={backHref as Route}
+        href={backHref as AnyRoute}
         className="self-start text-sm font-bold text-primary-strong hover:underline"
       >
         ← {t.back}

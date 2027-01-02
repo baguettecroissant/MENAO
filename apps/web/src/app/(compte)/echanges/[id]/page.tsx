@@ -1,6 +1,6 @@
 import { isOwnExchange } from "@menao/core";
 import { ArrowLeft } from "lucide-react";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { TicketReplyForm } from "@/components/dispute/ticket-reply-form";
@@ -8,6 +8,7 @@ import { TicketThread } from "@/components/dispute/ticket-thread";
 import { Alert, ButtonLink, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatDateNumeric } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 
 const t = fr.exchanges;
@@ -26,7 +27,7 @@ export default async function ExchangePage({ params }: PageProps<"/echanges/[id]
   if (!UUID.test(id)) notFound();
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
-  if (!auth || auth.claims.is_anonymous) redirect(`/connexion?next=/echanges/${id}` as Route);
+  if (!auth || auth.claims.is_anonymous) redirect(`/connexion?next=/echanges/${id}` as AnyRoute);
   const [{ data: ticket }, { data: rows }] = await Promise.all([
     supabase
       .from("tickets")
@@ -41,7 +42,7 @@ export default async function ExchangePage({ params }: PageProps<"/echanges/[id]
       .order("created_at"),
   ]);
   if (!ticket) notFound();
-  if (ticket.type === "litige") redirect(`/signalements/${id}` as Route);
+  if (ticket.type === "litige") redirect(`/signalements/${id}` as AnyRoute);
   const type = ticket.type;
   const entries = (rows ?? []).map((r) => ({
     id: r.id,
@@ -78,7 +79,7 @@ export default async function ExchangePage({ params }: PageProps<"/echanges/[id]
       {type === "demande_sans_reponse" && ticket.project_id && ticket.status !== "resolu" && (
         <section className="flex flex-col items-start gap-4 rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
           <p className="text-[0.9375rem] leading-relaxed text-label">{t.noAnswer.text}</p>
-          <ButtonLink href={`/recherche/${ticket.project_id}/artisans` as Route} size="md">
+          <ButtonLink href={`/recherche/${ticket.project_id}/artisans` as AnyRoute} size="md">
             {t.noAnswer.action}
           </ButtonLink>
         </section>

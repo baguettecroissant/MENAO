@@ -9,12 +9,12 @@ import {
   readyWords,
 } from "@menao/core";
 import { Camera, FileUp } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { Button, buttonClasses, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { attachTicket, dropReady, goReady, seenReady } from "@/lib/artisan/calls-client";
+import type { AnyRoute } from "@/lib/route";
 import { frenchSpacing } from "@/lib/site/typography";
 import { Box, MessageField } from "./board-parts";
 import { useReadyRefresh } from "./use-board";
@@ -183,7 +183,7 @@ export function ReadyCard({
         )}
         {genre === "devis" ? (
           <Link
-            href={`/pro/chantiers/${String(card.args.chantier_id)}/devis` as Route}
+            href={`/pro/chantiers/${String(card.args.chantier_id)}/devis` as AnyRoute}
             onClick={() => {
               // Vu : la relecture reste sur la page du devis.
               void seenReady(card.id).then(refresh);

@@ -5,9 +5,9 @@ import {
   homePathForRole,
   roleFromAppMetadata,
 } from "@menao/core";
-import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 import { onboardingState } from "./onboarding-state";
 import { readSignupDemo } from "./signup-demo";
@@ -31,7 +31,7 @@ export const getOnboardingContext = cache(async (allowMembers: boolean = false) 
     // Inscription de démonstration (ADR 0522) : commerciaux et équipe, jamais un artisan.
     const demo = await readSignupDemo(role);
     if (demo) return signupDemoContext(supabase, demo);
-    redirect(homePathForRole(role) as Route);
+    redirect(homePathForRole(role) as AnyRoute);
   }
 
   const team = await teamContext();

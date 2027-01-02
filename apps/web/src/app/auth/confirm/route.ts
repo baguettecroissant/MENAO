@@ -6,9 +6,9 @@ import {
   signupPending,
 } from "@menao/core";
 import { safeRedirectPath } from "@menao/validation";
-import type { Route } from "next";
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 
 const ALLOWED_TYPES: readonly EmailOtpType[] = [
@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
         nextParam || type === "recovery" || type === "invite" || !data.user
           ? next
           : homePathForRole(roleFromAppMetadata(data.user.app_metadata));
-      redirect(target as Route);
+      redirect(target as AnyRoute);
     }
   } else if (code) {
     const supabase = await createClient();
@@ -64,9 +64,9 @@ export async function GET(request: NextRequest) {
       // Compte à finaliser : « Finaliser mon compte », sauf depuis l'inscription artisan
       // (ADR 0110), qui a sa propre finalisation.
       if (signupPending(data.user.app_metadata) && !isArtisanFinalizePath(target)) {
-        redirect(`/finaliser-compte?next=${encodeURIComponent(target)}` as Route);
+        redirect(`/finaliser-compte?next=${encodeURIComponent(target)}` as AnyRoute);
       }
-      redirect(target as Route);
+      redirect(target as AnyRoute);
     }
   } else if (searchParams.has("error")) {
     // Connexion avec Google ou Apple refusée ou annulée : retour à la connexion.

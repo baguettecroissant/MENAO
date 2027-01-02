@@ -5,7 +5,6 @@ import {
   type DocumentState,
 } from "@menao/core";
 import { ArrowRight, ChevronRight, Mail } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { DocumentHelpDisclosure } from "@/components/pro/document-help";
@@ -18,6 +17,7 @@ import { TestAttestationsBanner } from "@/components/pro/test-account";
 import { getOnboardingContext } from "@/lib/artisan/context";
 import { redirectToSettings } from "@/lib/artisan/settings-redirect";
 import { guideAround, guideFromContext, suiteHref } from "@/lib/artisan/guide";
+import type { AnyRoute } from "@/lib/route";
 import { DocumentUpload } from "../documents/document-upload";
 
 const t = fr.pro.onboarding.documents;
@@ -147,7 +147,7 @@ export default async function AttestationsPage() {
         );
       })}
       <Link
-        href={"/pro/onboarding/documents/assureur?type=decennale" as Route}
+        href={"/pro/onboarding/documents/assureur?type=decennale" as AnyRoute}
         className={`ob-sheet flex min-h-touch items-center gap-3 rounded-input border border-border bg-surface px-4 py-3 hover:bg-background ${focusRing}`}
       >
         <Mail aria-hidden="true" className="size-5 shrink-0 text-primary-strong" />

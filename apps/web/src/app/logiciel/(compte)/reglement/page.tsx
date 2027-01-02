@@ -5,7 +5,7 @@ import {
   softwareCentsWithVat,
   softwareMonthlyCents,
 } from "@menao/core";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { EmbeddedCheckout } from "@/app/pro/onboarding/formule/reglement/embedded-checkout";
 import { SignupFrame } from "@/components/pro/signup/signup-frame";
@@ -14,6 +14,7 @@ import { Alert, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { startSoftwareCheckout } from "@/lib/artisan/software-billing";
 import { formatEuros } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 import { mustRead } from "@/lib/supabase/must-read";
 
@@ -34,14 +35,15 @@ export default async function SoftwareCheckoutPage({
   const { data: auth } = await supabase.auth.getClaims();
   if (!auth || auth.claims.is_anonymous) redirect(`/connexion?next=${SOFTWARE_OPENING_PATH}`);
   const role = roleFromAppMetadata(auth.claims.app_metadata);
-  if (role !== "artisan" && role !== "artisan_en_attente") redirect(SOFTWARE_OPENING_PATH as Route);
+  if (role !== "artisan" && role !== "artisan_en_attente")
+    redirect(SOFTWARE_OPENING_PATH as AnyRoute);
 
   const [checkout, value] = await Promise.all([
     startSoftwareCheckout(supabase, chosen),
     mustRead(() => supabase.rpc("software_offer")),
   ]);
   if (checkout.status === "already_subscribed") {
-    redirect(`/auth/rafraichir?next=${SOFTWARE_OPENING_PATH}` as Route);
+    redirect(`/auth/rafraichir?next=${SOFTWARE_OPENING_PATH}` as AnyRoute);
   }
   const offer = parseSoftwareOffer(value);
   const month = offer
@@ -75,7 +77,7 @@ export default async function SoftwareCheckoutPage({
         </Alert>
       )}
       <p className="text-sm">
-        <TextLink href={SOFTWARE_OPENING_PATH as Route}>{t.changeOptions}</TextLink>
+        <TextLink href={SOFTWARE_OPENING_PATH as AnyRoute}>{t.changeOptions}</TextLink>
       </p>
     </SignupFrame>
   );

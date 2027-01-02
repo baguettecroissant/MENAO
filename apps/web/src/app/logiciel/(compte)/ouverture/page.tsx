@@ -15,6 +15,7 @@ import { Alert, ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { settingsHref } from "@/lib/artisan/settings-paths";
 import { confirmSoftwarePayment } from "@/lib/artisan/software-billing";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 import { mustRead } from "@/lib/supabase/must-read";
 import { ChooseSoftware } from "./choose-software";
@@ -23,7 +24,7 @@ const t = fr.pro.software.opening;
 
 export const metadata: Metadata = { title: `${t.metaTitle} — MENAO`, robots: { index: false } };
 
-const REFRESH = `/auth/rafraichir?next=${SOFTWARE_OPENING_PATH}` as Route;
+const REFRESH = `/auth/rafraichir?next=${SOFTWARE_OPENING_PATH}` as AnyRoute;
 const FIRST_STEPS: { href: Route; label: string; object: ObjectName }[] = [
   { href: "/pro/devis", label: t.quote, object: "plume" },
   { href: "/pro/depenses/nouvelle", label: t.invoice, object: "recu" },
@@ -42,7 +43,8 @@ export default async function SoftwareOpeningPage({
   const { data: auth } = await supabase.auth.getClaims();
   if (!auth || auth.claims.is_anonymous) redirect(`/connexion?next=${SOFTWARE_OPENING_PATH}`);
   const role = roleFromAppMetadata(auth.claims.app_metadata);
-  if (role !== "artisan" && role !== "artisan_en_attente") redirect(homePathForRole(role) as Route);
+  if (role !== "artisan" && role !== "artisan_en_attente")
+    redirect(homePathForRole(role) as AnyRoute);
 
   // Retour du paiement : l'espace s'ouvre, puis la session prend le rôle « artisan ».
   const unconfirmed =

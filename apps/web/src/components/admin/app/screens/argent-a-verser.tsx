@@ -1,6 +1,5 @@
 "use client";
 
-import type { Route } from "next";
 import Link from "next/link";
 import { AdminSectionHeader } from "@/components/admin/admin-tabs";
 import { CommercialStatementsCard } from "@/components/admin/commercial-statements-card";
@@ -9,6 +8,7 @@ import { useTeamAccess } from "@/components/admin/team-access";
 import { PageLoading } from "@/components/page-loading";
 import { Alert, Card, CardTitle, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { useAdminView } from "../use-admin-view";
 
 const t = fr.admin.payouts;
@@ -30,7 +30,7 @@ export function PayoutsScreen() {
         label={t.month}
         items={months.map((key) => ({
           key,
-          href: `/admin/a-verser?mois=${key}` as Route,
+          href: `/admin/a-verser?mois=${key}` as AnyRoute,
           label: monthName.format(new Date(`${key}-01`)),
           active: key === month,
         }))}
@@ -42,7 +42,7 @@ export function PayoutsScreen() {
           title={t.partners}
           action={
             <TextLink
-              href={"/admin/partenaires/export" as Route}
+              href={"/admin/partenaires/export" as AnyRoute}
               className="text-sm"
               prefetch={false}
             >
@@ -77,7 +77,7 @@ export function PayoutsScreen() {
                     <td className="py-3 pr-3 font-semibold">
                       {openPartners ? (
                         <Link
-                          href={`/admin/partenaires/${p.id}` as Route}
+                          href={`/admin/partenaires/${p.id}` as AnyRoute}
                           className="text-primary-strong hover:underline"
                         >
                           {p.nom}

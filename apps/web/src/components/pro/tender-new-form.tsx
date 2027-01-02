@@ -13,7 +13,6 @@ import {
   Sheet,
   Sparkles,
 } from "lucide-react";
-import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import {
   startTransition,
@@ -41,6 +40,7 @@ import { isWrittenPiece, tooHeavyToAttach } from "@/lib/upload/tender-document";
 import { forgetZip, keepZip } from "@/lib/upload/tender-zip";
 import { MAX_PLANS, type PlanPreparation, uploadPlans } from "@/lib/upload/plan-upload";
 import { reachAction } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.tenders;
 
@@ -285,7 +285,7 @@ function DpgfTenderForm({ artisanId, from }: { artisanId: string; from: FromPlan
       file,
       onModel: () => setSlow(true),
       pieces: { artisanId, files: pieces.filter((piece) => !tooHeavyToAttach(piece)) },
-    }).then((href) => router.push(href as Route));
+    }).then((href) => router.push(href as AnyRoute));
   }, [state.tenderId, router, file, zip, pieces, artisanId]);
   const [uploading, setUploading] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);

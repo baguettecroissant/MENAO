@@ -2,7 +2,6 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { notFound, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -16,6 +15,7 @@ import { ReviewForm } from "@/components/review/review-form";
 import { ButtonLink, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { clientQuery } from "@/lib/client/queries";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.review;
 // Confettis décoratifs de l'écran de remerciement (maquette « Merci pour votre évaluation »).
@@ -36,7 +36,7 @@ const CONFETTI = [
  */
 export function ReviewScreen({ params }: ScreenProps) {
   const id = params.id ?? "";
-  const chantierHref = `/mon-espace/chantiers/${id}` as Route;
+  const chantierHref = `/mon-espace/chantiers/${id}` as AnyRoute;
   const [openedAt] = useState(() => Date.now());
   const {
     data: view,
@@ -93,7 +93,7 @@ export function ReviewScreen({ params }: ScreenProps) {
               {t.back}
             </ButtonLink>
             {view.artisanSlug && (
-              <TextLink href={`/artisans/${view.artisanSlug}` as Route} className="text-sm">
+              <TextLink href={`/artisans/${view.artisanSlug}` as AnyRoute} className="text-sm">
                 {t.seeProfile(view.artisanName)}
               </TextLink>
             )}
@@ -138,7 +138,7 @@ export function ReportScreen({ params }: ScreenProps) {
   const ticketId = view?.kind === "open" ? view.ticketId : null;
   // Suivi du signalement : hors de l'espace client, la page vient du serveur.
   useEffect(() => {
-    if (ticketId) router.replace(`/signalements/${ticketId}` as Route);
+    if (ticketId) router.replace(`/signalements/${ticketId}` as AnyRoute);
   }, [router, ticketId]);
   if (!view || view.kind === "open") return <PageLoading />;
   if (view.kind === "absent") notFound();

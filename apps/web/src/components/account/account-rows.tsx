@@ -11,6 +11,7 @@ import { fr } from "@/i18n/fr";
 import { revokeSession, signOutOthers } from "@/lib/account/actions";
 import { formatTimeAgo } from "@/lib/format";
 import { reachServer } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.account;
 
@@ -108,7 +109,7 @@ export function LinkRow({
       {body}
     </a>
   ) : (
-    <Link href={href} aria-label={label} className={rowClasses}>
+    <Link href={href as AnyRoute} aria-label={label} className={rowClasses}>
       {body}
     </Link>
   );

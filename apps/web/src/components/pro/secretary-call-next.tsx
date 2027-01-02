@@ -11,7 +11,6 @@ import {
   type SecretaryCallRow,
 } from "@menao/core";
 import { CalendarDays, CalendarPlus, FileText, FolderOpen, UserPlus } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { Suspense, lazy, useState, useTransition, type ReactNode } from "react";
 import { agendaWeekHref } from "@/components/pro/secretary-calls";
@@ -21,6 +20,7 @@ import { attachSecretaryCall, removeCallClient } from "@/lib/artisan/secretary-c
 import type { CallLink, KnownCaller } from "@/lib/artisan/secretary-people";
 import { useRefreshed } from "@/lib/query/use-refreshed";
 import { reachServer } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 
 const c = fr.pro.secretaryCalls;
 const NewQuoteDrawer = lazy(() =>
@@ -86,7 +86,11 @@ export function SecretaryCallNext({
   if (patron) {
     buttons.push(
       chantierId ? (
-        <Link key="devis" href={`${base}/chantiers/${chantierId}` as Route} className={className}>
+        <Link
+          key="devis"
+          href={`${base}/chantiers/${chantierId}` as AnyRoute}
+          className={className}
+        >
           <FolderOpen aria-hidden="true" className={iconClassName} />
           {c.openChantier}
         </Link>
@@ -102,7 +106,7 @@ export function SecretaryCallNext({
     appointment || !canBook || !call.caller_phone ? (
       <Link
         key="rdv"
-        href={appointment ? agendaWeekHref(base, appointment) : (`${base}/agenda` as Route)}
+        href={appointment ? agendaWeekHref(base, appointment) : (`${base}/agenda` as AnyRoute)}
         className={className}
       >
         <CalendarDays aria-hidden="true" className={iconClassName} />
@@ -201,7 +205,7 @@ export function KnownCallerLine({
         {added ? c.known.added : caller.clientId ? c.known.carnet : c.known.menao}
       </span>
       {caller.clientId && (
-        <Link href={`${base}/clients?client=${caller.clientId}` as Route} className={textLink}>
+        <Link href={`${base}/clients?client=${caller.clientId}` as AnyRoute} className={textLink}>
           {c.known.open}
         </Link>
       )}
@@ -229,7 +233,7 @@ export function KnownCallerLine({
       )}
       {caller.chantierId && caller.title && (
         <Link
-          href={`${base}/chantiers/${caller.chantierId}` as Route}
+          href={`${base}/chantiers/${caller.chantierId}` as AnyRoute}
           className={`min-w-0 truncate ${textLink}`}
         >
           {c.known.chantier(caller.title)}

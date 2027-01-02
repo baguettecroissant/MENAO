@@ -7,7 +7,6 @@ import {
   clockSaid,
 } from "@menao/core";
 import { MessageSquare, Phone } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, use, useId, useState } from "react";
 import { useAssistant } from "@/components/pro/assistant";
@@ -16,6 +15,7 @@ import { focusRing } from "@/components/ui";
 import { ProSpaceContext } from "@/components/pro/app/space-context";
 import { fr } from "@/i18n/fr";
 import { voiceIncluded } from "@/lib/artisan/assistant-voice";
+import type { AnyRoute } from "@/lib/route";
 import { frenchSpacing } from "@/lib/site/typography";
 import "./habits.css";
 
@@ -186,7 +186,7 @@ export function PointsSettings({
               {frenchSpacing(option?.voice ?? locked.troubles.formule)}{" "}
               {patron && (
                 <Link
-                  href={"/pro/entreprise/formule" as Route}
+                  href={"/pro/entreprise/formule" as AnyRoute}
                   className={`font-semibold text-primary-strong underline-offset-2 hover:underline ${focusRing}`}
                 >
                   {option?.voiceCta ?? locked.plans}

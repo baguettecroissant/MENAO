@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowLeft, Pencil } from "lucide-react";
-import type { Route } from "next";
 import { notFound, useSearchParams } from "next/navigation";
 import type { ScreenProps } from "@/components/app/screens";
 import { LiveRefresh } from "@/components/admin/live-refresh";
@@ -22,6 +21,7 @@ import {
   TextLink,
 } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { useAdminView } from "../use-admin-view";
 
 /**
@@ -133,7 +133,7 @@ export function LaunchCodesScreen() {
                   <AcquisitionCodeLink code={code.code} link={code.link} qr={code.qr} />
                 </div>
                 <ButtonLink
-                  href={`/admin/lancement/codes/${code.id}` as Route}
+                  href={`/admin/lancement/codes/${code.id}` as AnyRoute}
                   variant="ghost"
                   size="sm"
                   aria-label={c.edit(code.code)}
@@ -169,7 +169,7 @@ export function LaunchCodeScreen({ params }: ScreenProps) {
   return (
     <div className="flex flex-col gap-6">
       <TextLink
-        href={"/admin/lancement/codes" as Route}
+        href={"/admin/lancement/codes" as AnyRoute}
         className="inline-flex items-center gap-1 self-start text-sm"
       >
         <ArrowLeft aria-hidden="true" className="size-4" />
@@ -229,7 +229,7 @@ export function LaunchPaceSettingsScreen() {
     <div className="flex flex-col gap-6">
       <LaunchHeader current="rythme" intro={s.intro} />
       <div className="flex flex-col gap-1">
-        <TextLink href={"/admin/lancement/rythme" as Route} className="self-start text-sm">
+        <TextLink href={"/admin/lancement/rythme" as AnyRoute} className="self-start text-sm">
           ← {s.back}
         </TextLink>
         <h2 className="font-display text-2xl font-bold tracking-tight">{s.title}</h2>

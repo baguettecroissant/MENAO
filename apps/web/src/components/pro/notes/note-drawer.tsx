@@ -3,7 +3,6 @@
 import type { ArtisanNote, ArtisanNoteLink } from "@menao/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Drawer } from "@/components/drawer";
@@ -11,6 +10,7 @@ import { useProSpace } from "@/components/pro/app/space-context";
 import { Alert, Button, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { deleteNote, notesKey } from "@/lib/artisan/notes-data";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/client";
 import { NoteEditor, type NoteEditorHandle } from "./note-editor";
 import { PhotoViewer, type ViewedPhotos } from "./photo-viewer";
@@ -74,7 +74,7 @@ export function NoteDrawer({
         />
         {chantier && (
           <Link
-            href={`/pro/chantiers/${chantier.id}` as Route}
+            href={`/pro/chantiers/${chantier.id}` as AnyRoute}
             className={`flex min-h-12 items-center justify-between gap-3 rounded-xl bg-background px-4 font-semibold hover:bg-border ${focusRing}`}
           >
             {t.openChantier}

@@ -2,12 +2,12 @@
 
 import { TEAM_JOBS, TEAM_RIGHT_KEYS, type TeamJob } from "@menao/core";
 import { FunctionsHttpError } from "@supabase/supabase-js";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
+import type { AnyRoute } from "@/lib/route";
 import { requireDirection } from "./guard";
 
 const t = fr.admin.people.invite;
@@ -72,12 +72,12 @@ export async function setStaffRole(formData: FormData): Promise<void> {
   const id = text(formData, "userId") ?? "";
   const role = text(formData, "role");
   if (!UUID.test(id) || !isTeamJob(role)) {
-    redirect(`${TEAM_PATH}?erreur=1` as Route);
+    redirect(`${TEAM_PATH}?erreur=1` as AnyRoute);
   }
   const { supabase } = await requireDirection();
   const { error } = await supabase.rpc("admin_set_staff_role", { p_user_id: id, p_role: role });
   revalidatePath(TEAM_PATH);
-  redirect(`${TEAM_PATH}?${error ? "erreur=1" : "fait=acces"}` as Route);
+  redirect(`${TEAM_PATH}?${error ? "erreur=1" : "fait=acces"}` as AnyRoute);
 }
 
 /** Nouveau lien pour un membre qui n'a pas encore ouvert le sien (F-512, ADR 0671). */
@@ -96,19 +96,19 @@ export async function resendStaffInvite(formData: FormData): Promise<void> {
     : "unavailable";
   revalidatePath(TEAM_PATH);
   redirect(
-    `${TEAM_PATH}?${status === "ok" ? "fait=renvoi" : status === "rate_limited" ? "erreur=limite" : "erreur=1"}` as Route,
+    `${TEAM_PATH}?${status === "ok" ? "fait=renvoi" : status === "rate_limited" ? "erreur=limite" : "erreur=1"}` as AnyRoute,
   );
 }
 
 /** Retrait de l'accès d'un membre qui quitte MENAO (connexion bloquée, sessions fermées). */
 export async function removeStaff(formData: FormData): Promise<void> {
   const id = text(formData, "userId") ?? "";
-  if (!UUID.test(id)) redirect(`${TEAM_PATH}?erreur=1` as Route);
+  if (!UUID.test(id)) redirect(`${TEAM_PATH}?erreur=1` as AnyRoute);
   const { supabase } = await requireDirection();
   const { error } = await supabase.rpc("admin_remove_staff", { p_user_id: id });
   revalidatePath(TEAM_PATH);
   revalidatePath("/admin/personnes");
-  redirect(`${TEAM_PATH}?${error ? "erreur=1" : "fait=retrait"}` as Route);
+  redirect(`${TEAM_PATH}?${error ? "erreur=1" : "fait=retrait"}` as AnyRoute);
 }
 
 const rightSchema = z.object({

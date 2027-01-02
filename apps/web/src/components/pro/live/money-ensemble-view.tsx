@@ -1,6 +1,5 @@
 import { type ConnectBalance, openDues, type MoneyOverview } from "@menao/core";
 import { BellRing, HardHat, Lock, Target, TrendingUp } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Fold, FoldGroup, FoldLine } from "@/components/pro/fold";
@@ -11,6 +10,7 @@ import { MoneyTransfers } from "@/components/pro/money-transfers";
 import { fr } from "@/i18n/fr";
 import type { moneyEnsembleModel } from "@/lib/artisan/money-ensemble-model";
 import { formatMonthName } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { BalanceCard } from "./balance/balance-card";
 import { MoneyChart } from "./money-chart";
 import { MoneyLines } from "./money-lines";
@@ -162,7 +162,7 @@ function Figures({ model: { figures }, base }: { model: Model; base: string }) {
           <dt className="flex min-w-0 flex-1 flex-col">
             {row.href ? (
               <Link
-                href={row.href as Route}
+                href={row.href as AnyRoute}
                 className="font-semibold after:absolute after:inset-0 hover:underline"
               >
                 {row.label}
@@ -245,7 +245,7 @@ function ChantierMargins({ model: { chantierProfits }, base }: { model: Model; b
         {chantierProfits.map((p) => (
           <li key={p.chantierId}>
             <Link
-              href={`${base}/chantiers/${p.chantierId}?onglet=argent` as Route}
+              href={`${base}/chantiers/${p.chantierId}?onglet=argent` as AnyRoute}
               aria-label={t.openProfit(p.title)}
               className="flex items-center gap-3 px-4 py-3 hover:bg-background focus-visible:bg-background focus-visible:outline-none sm:px-5"
             >
@@ -306,7 +306,7 @@ function SignatureRate({
         ))}
       </dl>
       <Link
-        href={`${base}/devis` as Route}
+        href={`${base}/devis` as AnyRoute}
         className="self-start text-[0.9375rem] font-semibold text-primary-strong hover:underline"
       >
         {t.allQuotes}

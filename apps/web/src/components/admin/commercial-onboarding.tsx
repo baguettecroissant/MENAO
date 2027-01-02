@@ -1,9 +1,9 @@
 import { parisToday, urssafStatus } from "@menao/core";
 import { CircleAlert, CircleCheck } from "lucide-react";
-import type { Route } from "next";
 import { Card, CardTitle, StatusBadge, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatDay } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.commercialField.admin;
 
@@ -76,7 +76,7 @@ export function CommercialOnboardingCard({ rows }: { rows: OnboardingRow[] }) {
               return (
                 <tr key={row.id} className="border-t border-border">
                   <td className="py-3 pr-3">
-                    <TextLink href={`/admin/commerciaux/${row.id}` as Route}>{row.nom}</TextLink>
+                    <TextLink href={`/admin/commerciaux/${row.id}` as AnyRoute}>{row.nom}</TextLink>
                   </td>
                   {row.employee && (
                     <td colSpan={4} className="py-3 pr-3 text-muted-foreground">

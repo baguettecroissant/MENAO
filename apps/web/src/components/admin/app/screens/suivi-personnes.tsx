@@ -1,7 +1,6 @@
 "use client";
 
 import { isTeam } from "@menao/core";
-import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { useState } from "react";
@@ -23,6 +22,7 @@ import { AccountActions } from "@/app/admin/(app)/personnes/[id]/account-actions
 import { EraseAccount } from "@/app/admin/(app)/personnes/[id]/erase-account";
 import { fr } from "@/i18n/fr";
 import { formatDay, formatDayTimeInline, formatTimeAgo, formatPhone } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { useAdminView } from "../use-admin-view";
 
 /**
@@ -116,7 +116,7 @@ export function PeopleScreen() {
                     <tr key={row.user_id} className="border-t border-border align-top">
                       <td className="py-3 pr-4">
                         <Link
-                          href={`${PATH}/${row.user_id}` as Route}
+                          href={`${PATH}/${row.user_id}` as AnyRoute}
                           aria-label={t.open(row.name ?? row.email)}
                           className="font-medium text-primary underline-offset-2 hover:underline"
                         >
@@ -196,7 +196,7 @@ export function PersonScreen({ params }: ScreenProps) {
               </a>
             )}
             {data.artisanId && (
-              <Link href={`/admin/artisans/${data.artisanId}` as Route} className="ad-btn">
+              <Link href={`/admin/artisans/${data.artisanId}` as AnyRoute} className="ad-btn">
                 {t.openArtisanFile}
               </Link>
             )}
@@ -223,7 +223,7 @@ export function PersonScreen({ params }: ScreenProps) {
                 ))}
               </ol>
               <Link
-                href={`/admin/tickets/${deletion.id}` as Route}
+                href={`/admin/tickets/${deletion.id}` as AnyRoute}
                 className={`self-start ${link}`}
               >
                 {d.open} →
@@ -245,7 +245,7 @@ export function PersonScreen({ params }: ScreenProps) {
               <ul className="flex flex-col gap-2">
                 {projects.map((p) => (
                   <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-2">
-                    <Link href={`/admin/demandes/${p.id}` as Route} className={link}>
+                    <Link href={`/admin/demandes/${p.id}` as AnyRoute} className={link}>
                       {`${p.trade ?? f.requests.tradeUnknown} · ${p.ville_nom ?? f.requests.cityUnknown}`}
                     </Link>
                     <span className="text-sm text-muted-foreground">{formatDay(p.created_at)}</span>
@@ -261,7 +261,7 @@ export function PersonScreen({ params }: ScreenProps) {
               <ul className="flex flex-col gap-2">
                 {chantiers.map((c) => (
                   <li key={c.id} className="flex flex-wrap items-baseline justify-between gap-2">
-                    <Link href={`/admin/chantiers/${c.id}` as Route} className={link}>
+                    <Link href={`/admin/chantiers/${c.id}` as AnyRoute} className={link}>
                       {c.title}
                     </Link>
                     <span className="text-sm text-muted-foreground">
@@ -357,7 +357,7 @@ export function PersonScreen({ params }: ScreenProps) {
                 {tickets.map((ticket) => (
                   <li key={ticket.id}>
                     <Link
-                      href={`/admin/tickets/${ticket.id}` as Route}
+                      href={`/admin/tickets/${ticket.id}` as AnyRoute}
                       className="text-primary underline-offset-2 hover:underline"
                     >
                       {fr.admin.tickets.types[ticket.type]}

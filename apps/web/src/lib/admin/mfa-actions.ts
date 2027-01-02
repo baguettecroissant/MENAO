@@ -1,11 +1,11 @@
 "use server";
 
 import { homePathForRole } from "@menao/core";
-import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
+import type { AnyRoute } from "@/lib/route";
 import { requireTeam } from "./guard";
 
 const codeSchema = z.string().regex(/^\d{6}$/);
@@ -24,5 +24,5 @@ export async function verifyTotp(_prev: FormState, formData: FormData): Promise<
   });
   if (error) return { fieldErrors: { code: [fr.admin.mfa.invalidCode] } };
 
-  redirect(homePathForRole(role) as Route);
+  redirect(homePathForRole(role) as AnyRoute);
 }

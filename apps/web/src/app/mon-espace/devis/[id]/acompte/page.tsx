@@ -1,6 +1,6 @@
 import { dateLong, quotePdfData, type QuoteDocument } from "@menao/documents";
 import { CalendarDays, Lock } from "lucide-react";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ClientFlowPage, ClientSteps } from "@/components/chantier/client-steps";
 import { PaymentAside } from "@/components/chantier/payment-aside";
@@ -8,6 +8,7 @@ import { DepositPayButton } from "@/components/project/deposit-pay-button";
 import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { canPayInstallments } from "@/lib/project/installments";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 
 const t = fr.clientQuote;
@@ -26,7 +27,7 @@ export default async function DepositPage({ params }: PageProps<"/mon-espace/dev
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   if (!auth || auth.claims.is_anonymous) {
-    redirect(`/connexion?next=/mon-espace/devis/${id}/acompte` as Route);
+    redirect(`/connexion?next=/mon-espace/devis/${id}/acompte` as AnyRoute);
   }
   const quoteHref = `/mon-espace/devis/${id}`;
   const [{ data: document }, { data: payment }, { data: row }] = await Promise.all([
@@ -42,7 +43,7 @@ export default async function DepositPage({ params }: PageProps<"/mon-espace/dev
   ]);
   if (!document) notFound();
   const doc = document as unknown as QuoteDocument;
-  if (doc.quote.status !== "signe" || payment?.status === "paye") redirect(quoteHref as Route);
+  if (doc.quote.status !== "signe" || payment?.status === "paye") redirect(quoteHref as AnyRoute);
   const data = quotePdfData(doc);
   // Par moment de paiement (F-146) : l'acompte aujourd'hui, puis chaque tranche suivante
   // (démarrage, réception) avec son moment (F-262).
@@ -55,7 +56,7 @@ export default async function DepositPage({ params }: PageProps<"/mon-espace/dev
   // Refonte « Nette » (ADR 0256) : l'échéancier à gauche, le paiement à droite.
   return (
     <ClientFlowPage
-      backHref={quoteHref as Route}
+      backHref={quoteHref as AnyRoute}
       backLabel={t.backToQuote}
       title={t.deposit.title}
       lead={t.deposit.intro}

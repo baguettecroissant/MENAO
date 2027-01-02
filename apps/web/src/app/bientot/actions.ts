@@ -2,11 +2,11 @@
 
 import { timingSafeEqual } from "node:crypto";
 import { safeRedirectPath } from "@menao/validation";
-import type { Route } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
+import type { AnyRoute } from "@/lib/route";
 import {
   PRELAUNCH_COOKIE,
   PRELAUNCH_MAX_AGE,
@@ -19,7 +19,7 @@ export async function enterPrelaunch(_: FormState, formData: FormData): Promise<
   const expected = process.env.PRELAUNCH_ACCESS_CODE;
   const asked = safeRedirectPath(text(formData, "suite"), "/");
   const next = asked === PRELAUNCH_PAGE || asked.startsWith(`${PRELAUNCH_PAGE}?`) ? "/" : asked;
-  if (!expected) redirect(next as Route);
+  if (!expected) redirect(next as AnyRoute);
 
   const code = text(formData, "code")?.trim() ?? "";
   const token = prelaunchToken(expected);
@@ -35,5 +35,5 @@ export async function enterPrelaunch(_: FormState, formData: FormData): Promise<
     maxAge: PRELAUNCH_MAX_AGE,
     path: "/",
   });
-  redirect(next as Route);
+  redirect(next as AnyRoute);
 }

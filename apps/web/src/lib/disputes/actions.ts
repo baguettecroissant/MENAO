@@ -1,7 +1,6 @@
 "use server";
 
 import { disputeDecisionSchema, problemReportSchema, ticketMessageSchema } from "@menao/validation";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -9,6 +8,7 @@ import { fr } from "@/i18n/fr";
 import { adminDemoActive } from "@/lib/admin/demo";
 import { requireAct } from "@/lib/admin/guard";
 import { text, type FormState } from "@/lib/auth/form";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 
 /** Erreur de la base affichable telle quelle (règle métier, droit refusé), sinon générique. */
@@ -42,7 +42,7 @@ export async function reportProblem(
     return { ...(error ? rpcError(error) : { error: fr.errors.generic }), values };
   revalidatePath(`/mon-espace/chantiers/${chantierId}`);
   revalidatePath(`/pro/chantiers/${chantierId}`);
-  redirect(`/signalements/${ticketId}` as Route);
+  redirect(`/signalements/${ticketId}` as AnyRoute);
 }
 
 /** F-42 : message du déclarant ou de l'équipe dans le ticket (add_ticket_message). */

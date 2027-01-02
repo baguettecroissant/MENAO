@@ -39,7 +39,6 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -54,13 +53,14 @@ import { deleteHome } from "@/lib/client/logement-actions";
 import { clientQuery } from "@/lib/client/queries";
 import type { LogementView } from "@/lib/client/views";
 import { formatDay, formatDayMonth } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { LogementForm, refreshHomes, type Home } from "./logement-form";
 
 const t = fr.clientSpace;
 const m = t.homes;
 const PATH = "/mon-espace/logement";
-const homePath = (id: string) => `${PATH}?bien=${id}` as Route;
-const ADD = `${PATH}?ajouter=1` as Route;
+const homePath = (id: string) => `${PATH}?bien=${id}` as AnyRoute;
+const ADD = `${PATH}?ajouter=1` as AnyRoute;
 const ring = "focus-visible:ring-4 focus-visible:ring-primary/25 focus-visible:outline-none";
 
 const ROWS: readonly [key: keyof typeof t.logement.fields, icon: LucideIcon][] = [
@@ -599,7 +599,7 @@ function HomeJobsSection({ home, jobs }: { home: Home; jobs: LogementView["jobs"
           {m.jobs}
         </h2>
         <ButtonLink
-          href={`/mon-espace/nouvelle-demande?bien=${home.id}` as Route}
+          href={`/mon-espace/nouvelle-demande?bien=${home.id}` as AnyRoute}
           size="md"
           block={false}
         >
@@ -625,7 +625,7 @@ function HomeJobsSection({ home, jobs }: { home: Home; jobs: LogementView["jobs"
               <li key={job.id}>
                 {job.chantierId ? (
                   <Link
-                    href={`/mon-espace/chantiers/${job.chantierId}` as Route}
+                    href={`/mon-espace/chantiers/${job.chantierId}` as AnyRoute}
                     className={`${box} hover:bg-primary-softer ${ring}`}
                   >
                     {text}
@@ -691,7 +691,7 @@ function HomeWorksSection({ works }: { works: LogementView["works"] }) {
               )}
             </div>
             <TextLink
-              href={`/mon-espace/chantiers/${work.chantierId}` as Route}
+              href={`/mon-espace/chantiers/${work.chantierId}` as AnyRoute}
               className="shrink-0 text-sm font-semibold"
             >
               {w.open}

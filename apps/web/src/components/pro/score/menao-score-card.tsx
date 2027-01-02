@@ -7,6 +7,7 @@ import Link from "next/link";
 import { MenaoScore } from "@/components/artisan-profile/menao-score";
 import { Card, TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { PlanningConfirm } from "./planning-confirm";
 
 const t = fr.pro.score;
@@ -61,7 +62,7 @@ export function MenaoScoreCard({ score }: { score: MyMenaoScore }) {
         </div>
       )}
       <p className="text-xs text-muted-foreground">{t.progressHint}</p>
-      <TextLink href={"/criteres-de-classement" as Route} className="self-start text-sm">
+      <TextLink href={"/criteres-de-classement" as AnyRoute} className="self-start text-sm">
         {t.learnMore}
       </TextLink>
     </Card>

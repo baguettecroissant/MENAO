@@ -1,10 +1,10 @@
 import { ChevronRight } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { StreetCard } from "@/components/commercial/street/street";
 import { RealObject } from "@/components/objects/objects";
 import { buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { frenchSpacing } from "@/lib/site/typography";
 
 const t = fr.commercialDemo.welcome;
@@ -70,14 +70,14 @@ export function DemoWelcome({
             </p>
             <div className="flex flex-wrap gap-2.5">
               <Link
-                href={"/commercial/journee" as Route}
+                href={"/commercial/journee" as AnyRoute}
                 className={buttonClasses({ block: false })}
               >
                 {t.start}
                 <ChevronRight aria-hidden="true" className="size-4" />
               </Link>
               <Link
-                href={"/commercial/resultats" as Route}
+                href={"/commercial/resultats" as AnyRoute}
                 className={`${buttonClasses({ variant: "secondary", block: false })} !text-foreground`}
               >
                 {t.results}
@@ -106,7 +106,7 @@ export function DemoWelcome({
           {tiles.map(({ object, text: [title, detail], href }) => (
             <li key={title}>
               <Link
-                href={href as Route}
+                href={href as AnyRoute}
                 className="group flex h-full items-center gap-4 rounded-card bg-surface p-4 shadow-card transition-shadow hover:shadow-[0_8px_24px_rgb(17_23_40/0.08)] sm:p-5"
               >
                 <RealObject name={object} className="size-16" />

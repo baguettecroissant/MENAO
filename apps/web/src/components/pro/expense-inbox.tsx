@@ -15,7 +15,6 @@ import {
 } from "@menao/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, Files, Mail, Sparkles, User, Zap, type LucideIcon } from "lucide-react";
-import type { Route } from "next";
 import { useRef, useState, useTransition } from "react";
 import { MoreMenu } from "@/components/more-menu";
 import { MiniSheet } from "@/components/objects/sheet";
@@ -37,6 +36,7 @@ import {
 } from "@/lib/artisan/money-data";
 import { formatCentsSigned, formatDayMonthAbbr } from "@/lib/format";
 import { reachServer } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/client";
 import { useProSpace } from "./app/space-context";
 
@@ -383,7 +383,7 @@ function PieceRow({
       </b>
       <span className="flex items-center justify-end gap-2 lg:w-[14.5rem]">
         <ButtonLink
-          href={`/pro/depenses/nouvelle?piece=${piece.id}` as Route}
+          href={`/pro/depenses/nouvelle?piece=${piece.id}` as AnyRoute}
           variant="secondary"
           className={pill}
         >

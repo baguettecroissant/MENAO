@@ -8,12 +8,12 @@ import {
   type ChantierTask,
 } from "@menao/core";
 import { ChevronRight } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { TradeTools } from "@/components/objects/trade-tools";
 import { buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatDayNear, formatDayRelative, formatEuros, formatTime } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { ExampleBadge } from "./examples";
 import { STAGE_COUNT, stageNumber } from "./live/live-kit";
 
@@ -143,7 +143,7 @@ export function ChantierRows({
               <span className="flex min-w-0 items-center gap-2 @max-3xl:flex-wrap">
                 {/* Toute la ligne ouvre la fiche. */}
                 <Link
-                  href={href as Route}
+                  href={href as AnyRoute}
                   className="line-clamp-2 leading-snug font-semibold outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-4 focus-visible:after:ring-primary/20 focus-visible:after:ring-inset @3xl:line-clamp-1"
                 >
                   {r.title}
@@ -190,7 +190,7 @@ export function ChantierRows({
                 href={
                   (task === "faire_devis" || task === "revoir_devis"
                     ? `${href}/devis`
-                    : href) as Route
+                    : href) as AnyRoute
                 }
                 className={`${buttonClasses({ size: "md" })} relative z-10 justify-self-end @xl:@max-3xl:col-start-3 @xl:@max-3xl:row-span-3 @xl:@max-3xl:row-start-1 @max-xl:col-span-full @max-xl:w-full`}
               >

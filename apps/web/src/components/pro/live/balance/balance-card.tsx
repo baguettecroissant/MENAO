@@ -1,9 +1,9 @@
 import { balanceTotalCents, type ConnectBalance } from "@menao/core";
 import { ArrowRight } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { RealObject } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { dayOf, euros } from "./balance-text";
 
 const t = fr.proLive.balance;
@@ -52,7 +52,7 @@ export function BalanceCard({
   }
   return (
     <Link
-      href={"/pro/argent/solde" as Route}
+      href={"/pro/argent/solde" as AnyRoute}
       className={`group ${FRAME} focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none ${className}`}
     >
       <span className="flex items-start justify-between gap-3">

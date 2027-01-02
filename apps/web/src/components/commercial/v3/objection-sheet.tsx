@@ -1,11 +1,11 @@
 "use client";
 
-import type { Route } from "next";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { RichText } from "@/components/site/rich-text";
 import { COMMERCIAL_OBJECTIONS } from "@/content/commercial/objections";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { frenchSpacing } from "@/lib/site/typography";
 import { SoftwareDoor } from "../software-door";
 import { Chip, Sheet } from "./kit";
@@ -70,7 +70,7 @@ export function ObjectionSheet({
           )}
         </SoftwareDoor>
       )}
-      <Link href={"/commercial/objection" as Route} className="lnk" onClick={onClose}>
+      <Link href={"/commercial/objection" as AnyRoute} className="lnk" onClick={onClose}>
         {t.other}
       </Link>
     </Sheet>

@@ -10,7 +10,6 @@ import {
   type LaunchTaskState,
 } from "@menao/core";
 import { Repeat, Users } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { EmptyState } from "@/components/empty-state";
@@ -24,6 +23,7 @@ import {
   type LaunchBoardTask,
   type LaunchView,
 } from "@/lib/launch/board";
+import type { AnyRoute } from "@/lib/route";
 import { launchDate, launchRange } from "./format";
 import { LaunchTaskToggle } from "./task-toggle";
 import { MemberAvatar, MilestoneCountdowns, WeekStrip, type WeekCase } from "./visuals";
@@ -103,7 +103,7 @@ export function LaunchTaskRow({
       <div className="flex min-w-0 flex-1 flex-col gap-1 pt-0.5">
         {admin ? (
           <Link
-            href={`/admin/lancement/taches/${task.id}` as Route}
+            href={`/admin/lancement/taches/${task.id}` as AnyRoute}
             aria-label={b.edit(task.titre)}
             className={`${titleClass} rounded-sm underline-offset-2 outline-none hover:underline focus-visible:ring-4 focus-visible:ring-primary/20`}
           >

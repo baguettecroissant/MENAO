@@ -13,12 +13,12 @@ import {
 } from "@menao/core";
 import { expenseFormSchema, expenseLinesSchema } from "@menao/validation";
 import { FunctionsHttpError } from "@supabase/supabase-js";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { checkbox, text, type FormState } from "@/lib/auth/form";
+import type { AnyRoute } from "@/lib/route";
 import { fetchExpenseInbox } from "./money-data";
 import { requireArtisan } from "./requests";
 
@@ -242,7 +242,7 @@ export async function saveExpense(
     documentFailed = !!uploadError || data?.status !== "ok";
   }
   revalidatePath("/pro/depenses");
-  redirect(`/pro/depenses/${id}${documentFailed ? "?piece=echec" : ""}` as Route);
+  redirect(`/pro/depenses/${id}${documentFailed ? "?piece=echec" : ""}` as AnyRoute);
 }
 
 export type ExpenseActionResult = { ok: true } | { ok: false; error: string };

@@ -1,7 +1,6 @@
 "use client";
 
 import { PROJECT_FILTERS, timeLeft } from "@menao/core";
-import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { useState } from "react";
@@ -20,6 +19,7 @@ import { MoneyFigures } from "@/components/pro/money-figures";
 import { Card, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatDay, formatDayTimeInline, formatPhone, formatTimeAgo } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { useAdminView } from "../use-admin-view";
 
 /**
@@ -125,7 +125,7 @@ export function RequestsScreen() {
                     <tr key={row.project_id} className="border-t border-border align-top">
                       <td className="py-3 pr-4">
                         <Link
-                          href={`${PATH}/${row.project_id}` as Route}
+                          href={`${PATH}/${row.project_id}` as AnyRoute}
                           aria-label={r.open(label)}
                           className="font-medium text-primary underline-offset-2 hover:underline"
                         >
@@ -297,7 +297,7 @@ export function RequestScreen({ params }: ScreenProps) {
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <Link
-                          href={`/admin/artisans/${q.artisan_id}` as Route}
+                          href={`/admin/artisans/${q.artisan_id}` as AnyRoute}
                           aria-label={r.openArtisan(name)}
                           className="font-medium text-primary underline-offset-2 hover:underline"
                         >
@@ -329,7 +329,7 @@ export function RequestScreen({ params }: ScreenProps) {
                       )}
                       {chantier && (
                         <Link
-                          href={`/admin/chantiers/${chantier.id}` as Route}
+                          href={`/admin/chantiers/${chantier.id}` as AnyRoute}
                           className="self-start font-medium text-primary underline-offset-2 hover:underline"
                         >
                           {r.openChantier} →
@@ -365,7 +365,7 @@ export function RequestScreen({ params }: ScreenProps) {
             {/* Lien croisé vers son compte (ADR 0285), sauf visiteur sans compte. */}
             {client.email && (
               <Link
-                href={`/admin/personnes/${p.user_id}` as Route}
+                href={`/admin/personnes/${p.user_id}` as AnyRoute}
                 className="font-semibold text-primary-strong underline-offset-2 hover:underline"
               >
                 {fr.admin.followUp.seeAccount} →
@@ -380,7 +380,7 @@ export function RequestScreen({ params }: ScreenProps) {
                 {chantiers.map((c) => (
                   <li key={c.id} className="flex flex-col gap-1">
                     <Link
-                      href={`/admin/chantiers/${c.id}` as Route}
+                      href={`/admin/chantiers/${c.id}` as AnyRoute}
                       className="font-medium text-primary underline-offset-2 hover:underline"
                     >
                       {c.title}
@@ -401,7 +401,7 @@ export function RequestScreen({ params }: ScreenProps) {
                 {tickets.map((ticket) => (
                   <li key={ticket.id}>
                     <Link
-                      href={`/admin/tickets/${ticket.id}` as Route}
+                      href={`/admin/tickets/${ticket.id}` as AnyRoute}
                       className="text-primary underline-offset-2 hover:underline"
                     >
                       {fr.admin.tickets.types[ticket.type]}

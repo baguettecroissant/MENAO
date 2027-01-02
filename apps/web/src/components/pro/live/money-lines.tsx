@@ -10,7 +10,6 @@ import {
   type MoneyOverview,
 } from "@menao/core";
 import { ChevronRight } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PencilTick, RealObject, type ObjectName } from "@/components/objects/objects";
@@ -22,6 +21,7 @@ import { buttonClasses } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { moneyEnsembleModel } from "@/lib/artisan/money-ensemble-model";
 import { formatDay, formatTimeAgo } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.proLive.money;
 const tm = fr.pro.moneyOverview;
@@ -191,7 +191,7 @@ export function MoneyLines({
       )}
       {quotes.length > shown.length && (
         <Link
-          href={`${base}/devis` as Route}
+          href={`${base}/devis` as AnyRoute}
           className="flex min-h-13 items-center gap-1 border-t border-border px-4 font-semibold text-primary-strong hover:bg-background sm:px-6"
         >
           {t.allQuotes}
@@ -263,7 +263,7 @@ function QuoteLine({
           />
         ) : (
           <Link
-            href={link as Route}
+            href={link as AnyRoute}
             aria-label={t.actionOn(t.actions[action], q.title)}
             className={buttonClasses({
               variant: primary ? "primary" : "outline",
@@ -319,7 +319,7 @@ function Line({
             {title}
           </a>
         ) : (
-          <Link href={href as Route} className={link}>
+          <Link href={href as AnyRoute} className={link}>
             {title}
           </Link>
         )}

@@ -1,4 +1,4 @@
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import { ArrowRight } from "lucide-react";
 import { Headline } from "@/components/pro-landing/headline";
 import { JsonLd } from "@/components/site/json-ld";
@@ -12,6 +12,7 @@ import { TapeSteps } from "@/components/site-decors/tape-steps";
 import { SunnyWall } from "@/components/site-decors/wall/sunny-wall";
 import { ButtonLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { sharedAs } from "@/lib/site/images";
 import { absoluteUrl } from "@/lib/site/seo";
 import { ORGANIZATION_ID, breadcrumbJsonLd } from "@/lib/site/structured-data";
@@ -59,7 +60,7 @@ export default function PartnersPage() {
         subtitle={t.intro}
         breadcrumbs={[{ label: fr.seo.breadcrumbHome, href: "/" }, { label: t.title }]}
         actions={
-          <ButtonLink href={"#candidature" as Route} size="lg">
+          <ButtonLink href={"#candidature" as AnyRoute} size="lg">
             {t.formTitle}
             <ArrowRight aria-hidden="true" className="size-4" />
           </ButtonLink>

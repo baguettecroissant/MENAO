@@ -1,12 +1,12 @@
 "use server";
 
 import { FunctionsHttpError } from "@supabase/supabase-js";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { env } from "@/env";
 import { fr } from "@/i18n/fr";
 import type { FormState } from "@/lib/auth/form";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -34,7 +34,7 @@ export async function payByLink(token: string, installments: boolean): Promise<F
     const closed = error instanceof FunctionsHttpError && error.context.status === 503;
     return { error: body?.message ?? (closed ? fr.launch.paymentsClosed : t.unavailable) };
   }
-  redirect(data.url as Route);
+  redirect(data.url as AnyRoute);
 }
 
 /** « J'ai fait le virement » : une annonce par somme due, l'artisan confirme ; rien n'est payé. */

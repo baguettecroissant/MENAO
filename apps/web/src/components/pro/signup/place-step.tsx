@@ -8,7 +8,6 @@ import {
   type SignupOffer,
 } from "@menao/core";
 import { ArrowRight } from "lucide-react";
-import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { Autocomplete } from "@/components/autocomplete";
@@ -16,6 +15,7 @@ import { Alert, Button, Field } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { searchCommunes, type CommuneSuggestion } from "@/lib/geo/geoplateforme";
 import { reachServer } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 import { subscribeAreaAlert } from "@/lib/site/area-alert-actions";
 import { LinkButton, StepTitle } from "./signup-ui";
 
@@ -79,7 +79,7 @@ export function ElsewhereStep({
           size="lg"
           className="rounded-full"
           // Un code de parrain ou de conseiller dans l'adresse suit jusqu'au logiciel.
-          onClick={() => router.push((SOFTWARE_PATH + window.location.search) as Route)}
+          onClick={() => router.push((SOFTWARE_PATH + window.location.search) as AnyRoute)}
         >
           {t.elsewhere.discover}
           <ArrowRight aria-hidden="true" className="size-5" />
@@ -142,7 +142,7 @@ export function InsideStep({
       <Button
         size="lg"
         className="rounded-full"
-        onClick={() => router.push(`/pro/inscription${window.location.search}` as Route)}
+        onClick={() => router.push(`/pro/inscription${window.location.search}` as AnyRoute)}
       >
         {t.inside.jobs}
         <ArrowRight aria-hidden="true" className="size-5" />

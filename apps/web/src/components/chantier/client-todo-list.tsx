@@ -10,9 +10,9 @@ import {
   Star,
   type LucideIcon,
 } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.myChantiers;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -118,7 +118,7 @@ export function ClientTodoList({
               className="border-t border-border first:border-t-0"
             >
               <Link
-                href={clientTodoHref(todo) as Route}
+                href={clientTodoHref(todo) as AnyRoute}
                 aria-label={[label, detail, amount !== null ? euros.format(amount / 100) : null]
                   .filter(Boolean)
                   .join(", ")}

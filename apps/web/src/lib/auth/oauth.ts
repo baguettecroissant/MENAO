@@ -1,8 +1,8 @@
 import "server-only";
 import { enabledOAuthProviders, type OAuthProvider } from "@menao/core";
-import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { env } from "@/env";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 import { confirmUrlFor } from "./confirm-url";
 
@@ -31,5 +31,5 @@ export async function redirectToProvider(
     },
   });
   if (error || !data.url) redirect("/connexion?erreur=oauth");
-  redirect(data.url as Route);
+  redirect(data.url as AnyRoute);
 }

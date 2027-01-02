@@ -1,11 +1,11 @@
 import type { Database } from "@menao/db";
 import { ArrowLeft, Phone } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { RealObject } from "@/components/objects/objects";
 import { ArtisanPhoto } from "@/components/project/artisan-photo";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { ConversationBrowser } from "./conversation-browser";
 
 const t = fr.messages;
@@ -124,7 +124,7 @@ export function ProConversationPane({
     >
       <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-border bg-surface px-3 py-3 sm:px-5">
         <Link
-          href={backHref as Route}
+          href={backHref as AnyRoute}
           aria-label={t.back}
           className="inline-flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none lg:hidden"
         >
@@ -145,7 +145,7 @@ export function ProConversationPane({
             {badge && <span className="flex max-sm:hidden lg:max-xl:hidden">{badge}</span>}
           </div>
           <Link
-            href={chantierHref as Route}
+            href={chantierHref as AnyRoute}
             className="truncate text-[0.8125rem] font-semibold text-primary-strong hover:underline"
           >
             {title} ›<span className="sr-only"> — {t.seeChantier}</span>
@@ -153,7 +153,7 @@ export function ProConversationPane({
         </div>
         {chantierButton && (
           <Link
-            href={chantierHref as Route}
+            href={chantierHref as AnyRoute}
             className="hidden min-h-10 shrink-0 items-center rounded-full border border-border bg-surface px-4 text-sm font-semibold hover:bg-background focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none sm:inline-flex lg:max-xl:hidden"
           >
             {chantierButton}

@@ -1,11 +1,11 @@
 "use client";
 
 import type { MoneyChartMonth, MonthAgainstPrevious } from "@menao/core";
-import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 import { fr } from "@/i18n/fr";
 import { formatMonthName } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.proLive.money;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
@@ -156,7 +156,7 @@ export function MoneyChart({
           {[null, ...years].map((y) => (
             <Link
               key={y ?? "recent"}
-              href={yearHref(y) as Route}
+              href={yearHref(y) as AnyRoute}
               scroll={false}
               aria-current={y === year ? "page" : undefined}
               className="inline-flex min-h-9 items-center rounded-pill px-3 text-sm text-muted-foreground hover:bg-background aria-[current=page]:bg-background aria-[current=page]:font-semibold aria-[current=page]:text-foreground"

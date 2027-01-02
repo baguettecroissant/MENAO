@@ -17,12 +17,12 @@ import {
   messages,
   requestReportSchema,
 } from "@menao/validation";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
+import type { AnyRoute } from "@/lib/route";
 import { requireArtisan } from "./requests";
 
 const t = fr.pro.appointment;
@@ -74,7 +74,7 @@ export async function fixAppointment(
     return { ...(error ? rpcError(error) : { error: fr.errors.generic }), values: input.values };
   }
   revalidatePath("/pro", "layout");
-  redirect(`/pro/chantiers/${chantierId}` as Route);
+  redirect(`/pro/chantiers/${chantierId}` as AnyRoute);
 }
 
 /**
@@ -266,7 +266,7 @@ export async function confirmChantierStart(
 ): Promise<FormState> {
   const state = await saveChantierStart(chantierId, formData);
   if (!state.success) return state;
-  redirect(`/pro/chantiers/${chantierId}?demarrage=confirme` as Route);
+  redirect(`/pro/chantiers/${chantierId}?demarrage=confirme` as AnyRoute);
 }
 
 /** Modification de la date de démarrage tant que les travaux n'ont pas commencé (client prévenu). */

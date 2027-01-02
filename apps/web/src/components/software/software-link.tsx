@@ -1,8 +1,8 @@
 "use client";
 
-import type { Route } from "next";
 import Link from "next/link";
 import { useSyncExternalStore, type ReactNode } from "react";
+import type { AnyRoute } from "@/lib/route";
 
 const noChange = () => () => {};
 
@@ -25,7 +25,7 @@ export function SoftwareLink({
     () => "",
   );
   return (
-    <Link href={`${href}${search}` as Route} prefetch={false} className={className}>
+    <Link href={`${href}${search}` as AnyRoute} prefetch={false} className={className}>
       {children}
     </Link>
   );

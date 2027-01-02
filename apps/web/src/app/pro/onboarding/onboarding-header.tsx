@@ -11,7 +11,6 @@ import {
   type SubscriptionPaymentMethod,
 } from "@menao/core";
 import { ArrowLeft, ListChecks } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
@@ -19,6 +18,7 @@ import { HelpVideo } from "@/components/pro/help-video";
 import { focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { guideKeyFromPath } from "@/lib/artisan/guide-path";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.onboarding;
 const g = t.guide;
@@ -109,7 +109,7 @@ export function OnboardingHeader({
         <div className="flex flex-col gap-2.5">
           <div className="flex items-center gap-3">
             <Link
-              href={(previous ? guideStepPath(previous) : "/pro/onboarding") as Route}
+              href={(previous ? guideStepPath(previous) : "/pro/onboarding") as AnyRoute}
               aria-label={g.back}
               className={`flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-strong transition-colors hover:bg-primary-soft/70 ${focusRing}`}
             >

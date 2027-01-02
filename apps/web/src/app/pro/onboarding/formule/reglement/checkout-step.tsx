@@ -1,4 +1,3 @@
-import type { Route } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { DemoBankDetails } from "@/components/pro/signup-demo/demo-payment";
@@ -8,6 +7,7 @@ import { loadCheckoutSession } from "@/lib/artisan/actions";
 import { getOnboardingContext } from "@/lib/artisan/context";
 import { stepHref } from "@/lib/artisan/settings-paths";
 import { getFreeMonthsCalendar, paymentsOpen } from "@/lib/launch";
+import type { AnyRoute } from "@/lib/route";
 import { CheckoutHead } from "../checkout-head";
 import { FreeMonthsBanner } from "../free-months";
 import { EmbeddedCheckout } from "./embedded-checkout";
@@ -52,7 +52,7 @@ export async function CheckoutStep({ session, settings }: { session: unknown; se
           <Alert tone="error">{checkout.error}</Alert>
         )}
         <Link
-          href={back as Route}
+          href={back as AnyRoute}
           className={`self-start rounded-sm text-sm font-semibold text-muted-foreground underline hover:text-foreground ${focusRing}`}
         >
           {t.changePlan}

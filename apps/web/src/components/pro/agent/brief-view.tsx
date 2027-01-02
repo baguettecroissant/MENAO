@@ -2,12 +2,12 @@
 
 import type { TodoItem } from "@menao/core";
 import { ChevronRight } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { Chips } from "@/components/assistant/assistant-ui";
 import { TodoObject, todoLine } from "@/components/pro/todo-list";
 import { focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.pro.agent.brief;
 
@@ -50,7 +50,7 @@ export function BriefView({
             return (
               <li key={line.key} className="border-b border-border last:border-b-0">
                 <Link
-                  href={line.href as Route}
+                  href={line.href as AnyRoute}
                   onClick={onNavigate}
                   className={`group flex min-h-14 items-center gap-3 px-3.5 py-2.5 hover:bg-background ${focusRing}`}
                 >
@@ -70,7 +70,7 @@ export function BriefView({
           {rest > 0 && (
             <li>
               <Link
-                href={`${base}/tableau-de-bord` as Route}
+                href={`${base}/tableau-de-bord` as AnyRoute}
                 onClick={onNavigate}
                 className={`flex min-h-11 items-center px-3.5 text-sm font-semibold text-primary-strong hover:bg-background ${focusRing}`}
               >

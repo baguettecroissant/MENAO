@@ -1,10 +1,10 @@
 import { MENAO_SCORE_PARTS, MENAO_SCORE_POINTS } from "@menao/core";
-import type { Route } from "next";
 import type { CSSProperties } from "react";
 import { TapeBar } from "@/components/objects/tape-gauge";
 import { TextLink } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { ArtisanProfile } from "@/lib/project/artisans";
+import type { AnyRoute } from "@/lib/route";
 import { formatScorePoints } from "./menao-score";
 
 const t = fr.search.profile;
@@ -51,7 +51,7 @@ export function ScoreTape({ score }: { score: NonNullable<ArtisanProfile["menao_
           );
         })}
       </dl>
-      <TextLink href={"/criteres-de-classement" as Route} className="justify-self-start">
+      <TextLink href={"/criteres-de-classement" as AnyRoute} className="justify-self-start">
         {t.scoreHow}
       </TextLink>
     </section>

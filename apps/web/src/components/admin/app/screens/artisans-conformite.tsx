@@ -1,7 +1,6 @@
 "use client";
 
 import { SPOT_CHECK_RATE, daysUntil, expiryStatus } from "@menao/core";
-import type { Route } from "next";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ComplianceHeader, ComplianceRowsTable } from "@/components/admin/compliance";
@@ -12,6 +11,7 @@ import { fr } from "@/i18n/fr";
 import { drawSpotChecks } from "@/lib/admin/actions";
 import type { AdminViews } from "@/lib/admin/views";
 import { SpotCheckForm } from "@/app/admin/(app)/conformite/controles/spot-check-form";
+import type { AnyRoute } from "@/lib/route";
 import { useAdminView } from "../use-admin-view";
 
 /**
@@ -144,7 +144,7 @@ export function SpotChecksScreen() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     {r.artisanId ? (
                       <Link
-                        href={`/admin/artisans/${r.artisanId}?onglet=verification` as Route}
+                        href={`/admin/artisans/${r.artisanId}?onglet=verification` as AnyRoute}
                         aria-label={sc.open(r.name)}
                         className="font-medium text-primary underline-offset-2 hover:underline"
                       >
@@ -187,7 +187,7 @@ export function SpotChecksScreen() {
                     </span>
                     {r.artisanId ? (
                       <Link
-                        href={`/admin/artisans/${r.artisanId}?onglet=verification` as Route}
+                        href={`/admin/artisans/${r.artisanId}?onglet=verification` as AnyRoute}
                         className="font-medium text-primary underline-offset-2 hover:underline"
                       >
                         {r.name}
@@ -206,7 +206,7 @@ export function SpotChecksScreen() {
             page={view.page}
             total={view.olderTotal}
             hrefFor={(p) =>
-              `/admin/conformite/controles${p > 1 ? `?page=${p}` : ""}#precedents` as Route
+              `/admin/conformite/controles${p > 1 ? `?page=${p}` : ""}#precedents` as AnyRoute
             }
           />
         </section>

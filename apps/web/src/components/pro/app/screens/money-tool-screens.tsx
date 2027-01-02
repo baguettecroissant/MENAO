@@ -11,7 +11,6 @@ import {
   parisToday,
 } from "@menao/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Route } from "next";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -35,6 +34,7 @@ import {
   fetchExpenseInbox,
   fetchExpensePieceDocumentUrl,
 } from "@/lib/artisan/money-data";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/client";
 import { useProSpace } from "../space-context";
 import { Gone } from "../gone";
@@ -60,7 +60,7 @@ function ToolPage({
     <main className="flex-1">
       <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
         <Link
-          href={back as Route}
+          href={back as AnyRoute}
           className="self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
         >
           ← {fr.pro.library.work.back}
@@ -159,7 +159,12 @@ export function InvoicePricesScreen() {
       {empty ? (
         <div className="flex flex-col items-start gap-4 rounded-card border border-border bg-surface p-6">
           <p className="text-sm text-muted-foreground">{t.empty}</p>
-          <ButtonLink href={"/pro/depenses" as Route} size="sm" variant="secondary" block={false}>
+          <ButtonLink
+            href={"/pro/depenses" as AnyRoute}
+            size="sm"
+            variant="secondary"
+            block={false}
+          >
             {t.toExpenses}
           </ButtonLink>
         </div>
@@ -216,7 +221,7 @@ function ExpensePage({
     <main className="flex-1">
       <div className="mx-auto flex w-full max-w-app flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
         <Link
-          href={back as Route}
+          href={back as AnyRoute}
           className="self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
         >
           ← {backLabel}

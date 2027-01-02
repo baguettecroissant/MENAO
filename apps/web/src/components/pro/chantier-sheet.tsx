@@ -18,7 +18,6 @@ import {
   Navigation,
   Phone,
 } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { ChantierDocument } from "@/components/chantier/chantier-dossier";
@@ -34,6 +33,7 @@ import {
   formatDayMonthAbbr,
   formatTime,
 } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { routeHref } from "@/lib/route-href";
 import { CallLink } from "./call-link";
 import { PhotoUpload } from "./chantier-journal-forms";
@@ -128,7 +128,7 @@ export function ChantierTop({
           </CallLink>
         )}
         {!mine && (
-          <Link href={`${base}/messages/${c.chantier.id}` as Route} className={QUICK_TILE}>
+          <Link href={`${base}/messages/${c.chantier.id}` as AnyRoute} className={QUICK_TILE}>
             <span className={QUICK_ICON}>
               <MessageCircle aria-hidden="true" className="size-6" />
             </span>

@@ -9,7 +9,6 @@ import {
 } from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
 import { Eye, MessageCircle, ShieldCheck } from "lucide-react";
-import type { Route } from "next";
 import { notFound, useSearchParams } from "next/navigation";
 import type { ScreenProps } from "@/components/app/screens";
 import { PageLoading } from "@/components/page-loading";
@@ -23,6 +22,7 @@ import { fr } from "@/i18n/fr";
 import { clientQuery } from "@/lib/client/queries";
 import type { QuoteView } from "@/lib/client/views";
 import { formatDay } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { WAITING_INTERVAL_MS, WAITING_TRIES, useWaiting } from "@/lib/use-waiting";
 
 const t = fr.clientQuote;
@@ -84,14 +84,14 @@ export function QuoteScreen({ params }: ScreenProps) {
         trancheAmount(data.schedule, "signature") > 0 &&
         deposit?.status !== "paye" &&
         deposit?.status !== "en_cours" && (
-          <ButtonLink href={`/mon-espace/devis/${id}/acompte` as Route} size="lg" block>
+          <ButtonLink href={`/mon-espace/devis/${id}/acompte` as AnyRoute} size="lg" block>
             {t.payDeposit(euros.format(trancheAmount(data.schedule, "signature") / 100))}
           </ButtonLink>
         )}
       {toAnswer && (
         <div className="flex flex-col gap-3">
           {!expired && (
-            <ButtonLink href={`/mon-espace/devis/${id}/signature` as Route} size="lg" block>
+            <ButtonLink href={`/mon-espace/devis/${id}/signature` as AnyRoute} size="lg" block>
               {t.sign}
             </ButtonLink>
           )}
@@ -100,7 +100,7 @@ export function QuoteScreen({ params }: ScreenProps) {
       )}
       {artisan && (
         <TextLink
-          href={`/mon-espace/messages/${quote.chantier_id}` as Route}
+          href={`/mon-espace/messages/${quote.chantier_id}` as AnyRoute}
           className="inline-flex items-center gap-1.5 self-center text-sm"
         >
           <MessageCircle aria-hidden="true" className="size-4" />
@@ -171,7 +171,7 @@ export function QuoteScreen({ params }: ScreenProps) {
             <Alert tone="info">
               {t.replacedNotice}{" "}
               {view.newerId && (
-                <TextLink href={`/mon-espace/devis/${view.newerId}` as Route}>
+                <TextLink href={`/mon-espace/devis/${view.newerId}` as AnyRoute}>
                   {t.seeNewVersion}
                 </TextLink>
               )}
@@ -299,7 +299,7 @@ export function QuoteScreen({ params }: ScreenProps) {
             </div>
           ) : (
             <ButtonLink
-              href={`/mon-espace/devis/${id}/signature` as Route}
+              href={`/mon-espace/devis/${id}/signature` as AnyRoute}
               size="lg"
               className="flex-1"
             >

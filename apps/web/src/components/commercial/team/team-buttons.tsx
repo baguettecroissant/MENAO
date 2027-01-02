@@ -1,7 +1,6 @@
 "use client";
 
 import { Check, LoaderCircle } from "lucide-react";
-import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Alert, Button } from "@/components/ui";
@@ -12,6 +11,7 @@ import {
   releaseHotContact,
 } from "@/lib/commercial/team-actions";
 import { reachStatus } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.commercialTeam;
 
@@ -33,7 +33,7 @@ export function ClaimButton({ id }: { id: string }) {
             setError(null);
             const result = await reachStatus(claimHotContact(id));
             if (result.status === "error") return setError(result.message);
-            router.push(`/commercial/contacts-chauds/${id}` as Route);
+            router.push(`/commercial/contacts-chauds/${id}` as AnyRoute);
           })
         }
         className="self-start"
@@ -62,7 +62,7 @@ export function ReleaseButton({ id }: { id: string }) {
       onClick={() =>
         start(async () => {
           const result = await reachStatus(releaseHotContact(id));
-          if (result.status === "ok") router.push("/commercial/contacts-chauds" as Route);
+          if (result.status === "ok") router.push("/commercial/contacts-chauds" as AnyRoute);
         })
       }
       className="self-center text-sm font-semibold text-muted-foreground hover:text-foreground"

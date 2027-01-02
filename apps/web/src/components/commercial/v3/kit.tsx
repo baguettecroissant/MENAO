@@ -1,7 +1,6 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -20,6 +19,7 @@ import { NotificationBell } from "@/components/notifications/notification-bell";
 import { OBJECTS, type ObjectName } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
 import { appTheme } from "@/lib/fonts";
+import type { AnyRoute } from "@/lib/route";
 import "./v3.css";
 
 /** Briques de l'espace des conseillers, V3 (F-514, ADR 0673) : celles de la maquette validée. */
@@ -84,7 +84,7 @@ export function Head({
       {right}
       {tools && (
         <Link
-          href={"/commercial/recherche" as Route}
+          href={"/commercial/recherche" as AnyRoute}
           aria-label={fr.commercialSearch.open}
           className="rnd"
         >
@@ -97,7 +97,7 @@ export function Head({
         </span>
       )}
       {own && (
-        <Link href={"/commercial/moi" as Route} aria-label={t.me.open} className="me-link">
+        <Link href={"/commercial/moi" as AnyRoute} aria-label={t.me.open} className="me-link">
           <Ava name={me.name} src={me.avatarUrl} />
         </Link>
       )}
@@ -110,7 +110,7 @@ export function Back({ href, label = t.back }: { href: string; label?: string })
   const router = useRouter();
   return (
     <Link
-      href={href as Route}
+      href={href as AnyRoute}
       className="back"
       onClick={(event) => {
         if (event.metaKey || event.ctrlKey || event.shiftKey) return;
@@ -166,7 +166,7 @@ export function ChipLink({
   children: ReactNode;
 }) {
   return (
-    <Link href={href as Route} className="chip" aria-current={on ? "page" : undefined}>
+    <Link href={href as AnyRoute} className="chip" aria-current={on ? "page" : undefined}>
       {children}
     </Link>
   );
@@ -215,7 +215,7 @@ export function ObjRow({
   );
   return href ? (
     <Link
-      href={href as Route}
+      href={href as AnyRoute}
       className="row"
       {...(newTab ? { target: "_blank", rel: "noopener" } : {})}
     >

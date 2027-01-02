@@ -22,11 +22,11 @@ import {
   type TeamContext,
   type TeamPermission,
 } from "@menao/core";
-import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { fr } from "@/i18n/fr";
 import { paymentsOpen } from "@/lib/launch";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 import type { DashboardSpace } from "./dashboard-data";
 import { mustRead } from "@/lib/supabase/must-read";
@@ -106,7 +106,7 @@ export const requireProSpace = cache(async () => {
         : "/pro/onboarding",
     );
   }
-  if (role !== "artisan") redirect(homePathForRole(role) as Route);
+  if (role !== "artisan") redirect(homePathForRole(role) as AnyRoute);
 
   // Tout le compte en un seul aller-retour (ADR 0405) : place dans l'équipe (F-89, ADR 0240),
   // fiche, charte en vigueur (ADR 0117), profil, abonnement, documents, absences à venir.

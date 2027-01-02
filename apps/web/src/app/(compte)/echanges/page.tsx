@@ -1,6 +1,6 @@
 import { isOwnExchange, showsInExchanges } from "@menao/core";
 import { ChevronRight, Mail, MessageSquareText } from "lucide-react";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ButtonLink, StatusBadge } from "@/components/ui";
@@ -9,6 +9,7 @@ import { formatDateNumeric } from "@/lib/format";
 import { frenchSpacing } from "@/lib/site/typography";
 import { createClient } from "@/lib/supabase/server";
 import { EmptyState } from "@/components/empty-state";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.exchanges;
 const tone = { ouvert: "primary", en_cours: "success", resolu: "neutral" } as const;
@@ -70,7 +71,7 @@ export default async function ExchangesPage() {
             return (
               <li key={ticket.id}>
                 <Link
-                  href={href as Route}
+                  href={href as AnyRoute}
                   className="flex items-center gap-4 px-4 py-4 hover:bg-background focus-visible:bg-background focus-visible:outline-none sm:px-5"
                 >
                   <span className="hidden size-10 shrink-0 items-center justify-center rounded-input bg-background text-label sm:flex">

@@ -6,11 +6,11 @@ import {
   type VoiceGauge,
 } from "@menao/core";
 import { Headset } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { Alert, Card, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { formatDay, formatDayMonth, formatDayTimeInline } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { TopUpForm } from "./top-up-form";
 
 const t = fr.pro.onboarding.plans.agents;
@@ -262,7 +262,7 @@ export function SecretaryLinkCard() {
       </span>
       <p className="text-[0.84375rem] leading-[1.45] text-muted-foreground">{m.text}</p>
       <Link
-        href={"/pro/secretaire" as Route}
+        href={"/pro/secretaire" as AnyRoute}
         className="text-sm font-semibold text-primary-strong hover:underline"
       >
         {m.cta} ›

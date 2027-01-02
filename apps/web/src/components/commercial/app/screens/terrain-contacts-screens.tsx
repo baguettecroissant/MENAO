@@ -2,7 +2,6 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Check, Info, Mail, MessageCircle, Phone, Send, X } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -16,6 +15,7 @@ import { Alert } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import { commercialQuery } from "@/lib/commercial/queries";
 import { formatDayMonth, formatDayTimeInline } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 
 /**
  * Contacts chauds de l'espace commercial, affichés par le navigateur (navigation sans serveur,
@@ -78,7 +78,7 @@ function ContactRow({ row }: { row: Row }) {
         </div>
         {row.state === "a_moi" ? (
           <Link
-            href={`/commercial/contacts-chauds/${row.id}` as Route}
+            href={`/commercial/contacts-chauds/${row.id}` as AnyRoute}
             className="shrink-0 self-start text-sm font-semibold text-primary-strong hover:underline sm:self-center"
           >
             {t.open}
@@ -189,7 +189,7 @@ export function HotContactScreen({ params }: ScreenProps) {
     <main className="bg-background">
       <div className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
         <Link
-          href={"/commercial/contacts-chauds" as Route}
+          href={"/commercial/contacts-chauds" as AnyRoute}
           className="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />

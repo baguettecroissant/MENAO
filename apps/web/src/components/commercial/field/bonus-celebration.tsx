@@ -9,6 +9,7 @@ import { RealObject } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
 import { markCelebrated } from "@/lib/commercial/alert-actions";
 import { reachServer } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 
 const t = fr.commercialField.moments.celebration;
 const euros = (cents: number) =>
@@ -125,7 +126,7 @@ export function BonusCelebration({ celebration }: { celebration: Celebration }) 
             type="button"
             size="lg"
             disabled={pending}
-            onClick={() => leave("/commercial/gains" as Route)}
+            onClick={() => leave("/commercial/gains" as AnyRoute)}
           >
             <Euro aria-hidden="true" className="size-4" />
             {t.gains}
@@ -134,7 +135,7 @@ export function BonusCelebration({ celebration }: { celebration: Celebration }) 
             type="button"
             variant="secondary"
             disabled={pending}
-            onClick={() => leave("/commercial/inscrire" as Route)}
+            onClick={() => leave("/commercial/inscrire" as AnyRoute)}
           >
             <UserPlus aria-hidden="true" className="size-4" />
             {t.next}

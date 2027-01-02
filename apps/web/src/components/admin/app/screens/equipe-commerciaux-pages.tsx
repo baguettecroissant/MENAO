@@ -9,7 +9,6 @@ import {
   type ZoneCoverage,
 } from "@menao/core";
 import { AlertTriangle, ArrowLeft, Hourglass, TrendingUp } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { notFound, useSearchParams } from "next/navigation";
 import { AssignZoneForm } from "@/components/admin/assign-zone-form";
@@ -38,6 +37,7 @@ import { Alert, Card, StatusBadge } from "@/components/ui";
 import { fr } from "@/i18n/fr";
 import type { AdminViews } from "@/lib/admin/views";
 import { formatDay, formatPhone } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { useAdminView } from "../use-admin-view";
 
 /**
@@ -434,7 +434,7 @@ export function CommercialMapScreen() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link href={"/admin/commerciaux" as Route} className={backLink}>
+      <Link href={"/admin/commerciaux" as AnyRoute} className={backLink}>
         <ArrowLeft aria-hidden="true" className="size-4" />
         {tm.back}
       </Link>
@@ -580,7 +580,7 @@ export function CommercialPilotScreen() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link href={"/admin/commerciaux" as Route} className={backLink}>
+      <Link href={"/admin/commerciaux" as AnyRoute} className={backLink}>
         <ArrowLeft aria-hidden="true" className="size-4" />
         {tp.back}
       </Link>
@@ -592,7 +592,7 @@ export function CommercialPilotScreen() {
         {PERIODS.map((p) => (
           <Link
             key={p}
-            href={`/admin/commerciaux/pilotage?periode=${p}` as Route}
+            href={`/admin/commerciaux/pilotage?periode=${p}` as AnyRoute}
             aria-current={p === kind ? "page" : undefined}
             className={`rounded-full px-3.5 py-2 text-sm font-semibold ${p === kind ? "bg-foreground text-background" : "border border-border-strong"}`}
           >

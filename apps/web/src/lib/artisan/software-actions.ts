@@ -1,11 +1,11 @@
 "use server";
 
 import { communeName, departementOfInsee } from "@menao/core";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { fr } from "@/i18n/fr";
 import { callSoftwareBilling } from "@/lib/artisan/software-billing";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 
 /** Logiciel seul (F-515, ADR 0674) : la base vérifie chaque droit. */
@@ -39,7 +39,7 @@ export async function openSoftwarePortal(): Promise<SoftwareResult> {
   const supabase = await createClient();
   const { status, url } = await callSoftwareBilling(supabase, { action: "portal" });
   if (status !== "ok" || !url) return { error: refusal(status) };
-  redirect(url as Route);
+  redirect(url as AnyRoute);
 }
 
 /** Recevoir des chantiers : le dossier s'ouvre, les outils ne se ferment pas. */

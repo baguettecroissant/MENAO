@@ -1,12 +1,12 @@
 "use server";
 
 import type { Database } from "@menao/db";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fr } from "@/i18n/fr";
 import { text, type FormState } from "@/lib/auth/form";
+import type { AnyRoute } from "@/lib/route";
 import { requireAct } from "./guard";
 
 const t = fr.admin.leads;
@@ -42,7 +42,7 @@ export async function saveDefaultLeadTarget(
   revalidatePath("/admin/objectifs");
   revalidatePath("/admin");
   // Réglage rangé dans les Réglages (ADR 0284).
-  redirect("/admin/reglages?fait=objectif#demandes" as Route);
+  redirect("/admin/reglages?fait=objectif#demandes" as AnyRoute);
 }
 
 /** Objectif propre à un artisan ; vide : il reprend l'objectif par défaut. */

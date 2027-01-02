@@ -1,9 +1,9 @@
 import { addDays, initials } from "@menao/core";
 import { Check, CircleAlert } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { DayLeaf } from "@/components/objects/objects";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { launchDate, launchDayMonth, launchRange } from "./format";
 
 /**
@@ -165,7 +165,7 @@ export function WeekStrip({ weeks }: { weeks: readonly WeekCase[] }) {
             <li key={w.start} className="shrink-0">
               {w.href ? (
                 <Link
-                  href={w.href as Route}
+                  href={w.href as AnyRoute}
                   aria-label={label}
                   title={label}
                   aria-current={w.current ? "date" : undefined}

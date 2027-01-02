@@ -1,7 +1,7 @@
 import "server-only";
 import { homePathForRole, roleFromAppMetadata } from "@menao/core";
-import type { Route } from "next";
 import { redirect } from "next/navigation";
+import type { AnyRoute } from "@/lib/route";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -12,8 +12,8 @@ import { createClient } from "@/lib/supabase/server";
 export async function clientPageSession(next: string) {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
-  if (!data || data.claims.is_anonymous) redirect(`/connexion?next=${next}` as Route);
+  if (!data || data.claims.is_anonymous) redirect(`/connexion?next=${next}` as AnyRoute);
   const home = homePathForRole(roleFromAppMetadata(data.claims.app_metadata));
-  if (home !== "/mon-espace") redirect(home as Route);
+  if (home !== "/mon-espace") redirect(home as AnyRoute);
   return { supabase, userId: data.claims.sub };
 }

@@ -11,7 +11,6 @@ import {
 } from "@menao/core";
 import { messages } from "@menao/validation";
 import { CalendarDays, Send, TriangleAlert } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { startTransition, useActionState, useRef, useState, type ReactNode } from "react";
 import { SendStatement } from "@/components/pro/send-statement";
@@ -21,6 +20,7 @@ import { sendQuote } from "@/lib/artisan/quote-actions";
 import { type FormState, initialFormState } from "@/lib/auth/form";
 import { formatDayFull } from "@/lib/format";
 import { reachServer } from "@/lib/reach-server";
+import type { AnyRoute } from "@/lib/route";
 import { ScheduleBar, ScheduleLines, TrancheRow, percentOf } from "./payment-schedule";
 
 const t = fr.pro.quote.send;
@@ -167,7 +167,7 @@ export function QuoteSendForm({
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <Link
-                href={margin.reviewHref as Route}
+                href={margin.reviewHref as AnyRoute}
                 className="flex min-h-12 items-center justify-center rounded-pill border border-border-strong bg-surface font-semibold hover:bg-background"
               >
                 {l.review}
@@ -358,7 +358,7 @@ export function QuoteSendForm({
               </>
             )}
             <Link
-              href={"/pro/devis/reglages?bloc=conditions" as Route}
+              href={"/pro/devis/reglages?bloc=conditions" as AnyRoute}
               className="self-start text-[0.84rem] font-semibold text-primary-strong hover:underline"
             >
               {t.defaultsLink}

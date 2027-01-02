@@ -10,10 +10,10 @@ import {
   TOUR_DURATIONS,
   type TourDuration,
 } from "@menao/core";
-import type { Route } from "next";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import type { AnyRoute } from "@/lib/route";
 import { getCommercialSpace } from "./space";
 
 const TOUR = "/commercial/tournee";
@@ -119,5 +119,5 @@ export async function startTour(input: {
   if (error) return { status: error.code === "22023" ? "not_free" : "error" };
   revalidatePath(TOUR);
   revalidatePath(DAY);
-  redirect("/commercial/en-tournee" as Route);
+  redirect("/commercial/en-tournee" as AnyRoute);
 }

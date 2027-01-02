@@ -14,7 +14,6 @@ import {
 } from "@menao/core";
 import { useQuery } from "@tanstack/react-query";
 import { Check, CalendarPlus, MessageSquare, Navigation, Phone, Search, Send } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -46,6 +45,7 @@ import {
   formatPhone,
   parisInputValues,
 } from "@/lib/format";
+import type { AnyRoute } from "@/lib/route";
 import { useAdvisor } from "../advisor";
 import { Back, H2, Head, Obj, Page, Sheet, Tag, toast, type TagTone } from "../kit";
 import { dayName, sentence, useApple, wayTo, type Person } from "../people";
@@ -106,7 +106,7 @@ function ArtisanLine({ row }: { row: ArtisanRow }) {
   const about = sentence(row.metier, sireneDisplayName(row.commune));
   return (
     <li className="row one-p">
-      <Link href={`/commercial/artisans/${row.id}` as Route} className="t">
+      <Link href={`/commercial/artisans/${row.id}` as AnyRoute} className="t">
         <b>{name}</b>
         {about && <span>{about}</span>}
         {row.phone && <span className="n">{formatPhone(row.phone)}</span>}
@@ -272,7 +272,7 @@ function Gestures({
             {f.go}
           </button>
         )}
-        <Link href={bookletOf(person) as Route} className="btn w">
+        <Link href={bookletOf(person) as AnyRoute} className="btn w">
           <Send aria-hidden="true" className="i" />
           {f.booklet}
         </Link>
@@ -460,7 +460,7 @@ export function ProspectScreen({ params }: ScreenProps) {
       )}
       {view.myArtisanId && (
         <Link
-          href={`/commercial/artisans/${view.myArtisanId}` as Route}
+          href={`/commercial/artisans/${view.myArtisanId}` as AnyRoute}
           className="note"
           data-tone="g"
         >
@@ -549,7 +549,7 @@ export function ProspectScreen({ params }: ScreenProps) {
             {!p.stage && !p.followed_by_other && (
               <div className="pad">
                 <Link
-                  href={`/commercial/inscrire?prospect=${p.id}` as Route}
+                  href={`/commercial/inscrire?prospect=${p.id}` as AnyRoute}
                   className="btn p big full"
                 >
                   {f.start}
@@ -750,7 +750,7 @@ function ArtisanFile({ x, now }: { x: ArtisanFiche; now: string }) {
             <H2
               right={
                 x.prospect_id && (
-                  <Link href={`/commercial/prospects/${x.prospect_id}` as Route}>{f.add}</Link>
+                  <Link href={`/commercial/prospects/${x.prospect_id}` as AnyRoute}>{f.add}</Link>
                 )
               }
             >
@@ -833,7 +833,7 @@ function ArtisanFile({ x, now }: { x: ArtisanFiche; now: string }) {
                 </a>
               )}
               {x.prospect_id && (
-                <Link href={`/commercial/prospects/${x.prospect_id}` as Route} className="btn w">
+                <Link href={`/commercial/prospects/${x.prospect_id}` as AnyRoute} className="btn w">
                   {f.prospect}
                 </Link>
               )}

@@ -7,7 +7,6 @@ import {
   upcomingTotal,
 } from "@menao/core";
 import { parseMyLaunchPlan } from "@menao/validation";
-import type { Route } from "next";
 import type { TourStart } from "@/components/commercial/field/tour-planner";
 import type { Announcement } from "@/components/commercial/team/announcement-card";
 import { env } from "@/env";
@@ -18,6 +17,7 @@ import { getCommercialPace } from "@/lib/commercial/pace";
 import { getTour } from "@/lib/commercial/tour";
 import { parisInputValues } from "@/lib/format";
 import { hotContactCount } from "@/lib/commercial/team";
+import type { AnyRoute } from "@/lib/route";
 import { readGuestbook } from "./livre";
 import { readAgenda, readTodo } from "./planning";
 import type { CommercialLoader, CommercialParam, CommercialSpace } from "./types";
@@ -160,7 +160,7 @@ async function loadTourSummary(space: CommercialSpace, id: string | undefined) {
   const tour = space.active && id ? await getTour(space.supabase, id) : null;
   if (!tour) return { kind: "absent" as const };
   if (tour.status === "en_cours") {
-    return { kind: "redirect" as const, to: "/commercial/tournee" as Route };
+    return { kind: "redirect" as const, to: "/commercial/tournee" as AnyRoute };
   }
   return { kind: "tour" as const, tour, firstName: space.account.firstName };
 }

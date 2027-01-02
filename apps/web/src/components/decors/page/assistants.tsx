@@ -1,7 +1,7 @@
-import type { Route } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { fr } from "@/i18n/fr";
+import type { AnyRoute } from "@/lib/route";
 import { frenchSpacing } from "@/lib/site/typography";
 import { AgentsStage } from "../../pro-landing/agents-stage";
 import "./assistants.css";
@@ -41,7 +41,7 @@ export function Assistants({ id }: { id: string }) {
           <AgentsStage />
         </div>
         <Link
-          href={"/pro/formules#comparatif" as Route}
+          href={"/pro/formules#comparatif" as AnyRoute}
           className="wa-more group mt-7 inline-block self-start rounded-md font-semibold text-balance underline-offset-4 hover:underline focus-visible:ring-4 focus-visible:outline-none lg:mt-6"
         >
           {t.more}
