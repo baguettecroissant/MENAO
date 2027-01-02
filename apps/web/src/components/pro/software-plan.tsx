@@ -104,6 +104,9 @@ export function SoftwarePlan({
   const [alerted, setAlerted] = useState(false);
   /** Ce qui attend une confirmation : l'abonnement, ou le code d'une option. */
   const [asked, ask] = useState<string | null>(null);
+  /** Abonnement arrêté et mois fini : plus rien n'est choisi, tout se reprend. */
+  const over = !access.active && !access.unpaid;
+  const options = access.options.map((o) => ({ ...o, chosen: o.chosen && !over }));
   const end = access.periodEnd ? formatDay(access.periodEnd) : "";
   const run = (task: () => Promise<SoftwareResult | undefined>, then?: () => void) =>
     start(async () => {
@@ -137,7 +140,7 @@ export function SoftwarePlan({
           </div>
           <p className="flex items-baseline gap-2" aria-live="polite">
             <b className="font-display text-[2.25rem] leading-none tracking-tight">
-              {formatEuros(softwareMonthlyCents(access))}
+              {formatEuros(softwareMonthlyCents({ priceCents: access.priceCents, options }))}
             </b>
             <span className="text-sm text-label">{t.plan.perMonth}</span>
           </p>
@@ -153,7 +156,7 @@ export function SoftwarePlan({
           />
         ) : (
           <div className="flex flex-wrap gap-2.5">
-            {!access.active && !access.unpaid && (
+            {over && (
               <ButtonLink href={SOFTWARE_OPENING_PATH as Route} block={false}>
                 {t.plan.again}
               </ButtonLink>
@@ -197,7 +200,7 @@ export function SoftwarePlan({
           {t.options.title}
         </h2>
         <ul className="overflow-hidden rounded-card border border-border bg-surface shadow-card">
-          {access.options.map((option) => (
+          {options.map((option) => (
             <li
               key={option.code}
               className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-border p-4 first:border-t-0 sm:p-5"
