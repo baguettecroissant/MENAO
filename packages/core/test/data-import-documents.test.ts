@@ -215,12 +215,14 @@ describe("relecture", () => {
       depositCents: 40000,
       needsSiren: false,
       hasOriginal: true,
+      hasClient: true,
     };
     expect(quoteBlocker(ok)).toBeNull();
     expect(quoteBlocker({ ...ok, lines: read.lines })).toBe("quantite");
     expect(quoteBlocker({ ...ok, gapCents: -7280 })).toBe("total");
     expect(quoteBlocker({ ...ok, gapCents: -7280, state: "attente" })).toBeNull();
     expect(quoteBlocker({ ...ok, needsSiren: true })).toBe("siren");
+    expect(quoteBlocker({ ...ok, hasClient: false, state: "attente" })).toBe("client");
     expect(quoteBlocker({ ...ok, hasOriginal: false })).toBe("original");
     expect(quoteBlocker({ ...ok, depositCents: 200000 })).toBe("acompte");
   });

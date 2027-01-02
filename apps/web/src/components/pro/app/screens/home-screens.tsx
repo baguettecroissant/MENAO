@@ -8,6 +8,7 @@ import { PageLoading } from "@/components/page-loading";
 import { ChantiersView } from "@/components/pro/chantiers-view";
 import { DashboardView, HelloLoading, WorkerDashboardView } from "@/components/pro/dashboard-view";
 import { ExamplesCard, SpaceExamplesNotice } from "@/components/pro/examples";
+import { StartImport } from "@/components/pro/import/start-import";
 import { PlanLimitBanner, TrialSummaryBanner } from "@/components/pro/plan-limit-banner";
 import { SoftwareBanner } from "@/components/pro/software-plan";
 import { RequestsTabs } from "@/components/pro/requests-tabs";
@@ -71,16 +72,19 @@ function OwnerDashboard() {
       team={data.examples ? null : <TeamCard />}
       weather={weather && <WeatherLine {...weather} />}
       banner={
-        data.examples ? (
-          <ExamplesCard />
-        ) : space.software ? (
-          patron && <SoftwareBanner software={space.software} />
-        ) : patron ? (
-          <>
-            <TrialSummaryBanner summary={data.trial} now={now} />
-            <PlanLimitBanner usage={data.usage} />
-          </>
-        ) : null
+        <>
+          {data.examples ? (
+            <ExamplesCard />
+          ) : space.software ? (
+            patron && <SoftwareBanner software={space.software} />
+          ) : patron ? (
+            <>
+              <TrialSummaryBanner summary={data.trial} now={now} />
+              <PlanLimitBanner usage={data.usage} />
+            </>
+          ) : null}
+          {patron && <StartImport />}
+        </>
       }
     />
   );

@@ -10,6 +10,7 @@ import carnet from "./assets/carnet.webp";
 import carte from "./assets/carte.webp";
 import carte_routiere from "./assets/carte-routiere.webp";
 import cartes from "./assets/cartes.webp";
+import carton from "./assets/carton.webp";
 import casque from "./assets/casque.webp";
 import chemise from "./assets/chemise.webp";
 import cible from "./assets/cible.webp";
@@ -56,6 +57,7 @@ export const OBJECTS = {
   carte,
   carte_routiere,
   cartes,
+  carton,
   casque,
   chemise,
   cible,

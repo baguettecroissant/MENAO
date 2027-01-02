@@ -275,6 +275,7 @@ const PRO_NAV: readonly NavSection[] = [
           "/pro/depenses",
           "/pro/comptable",
           "/pro/bibliotheque",
+          "/pro/reprise",
           "/pro/paiements",
         ],
         team: "money",

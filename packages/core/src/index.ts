@@ -249,6 +249,7 @@ export * from "./plan-limits";
 export * from "./library-import";
 export * from "./data-import";
 export * from "./data-import-documents";
+export * from "./data-import-plan";
 export * from "./library-invoices";
 export * from "./library-raise";
 export * from "./recruitment";

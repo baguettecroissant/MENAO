@@ -6,6 +6,7 @@ import {
   Archive,
   ArchiveRestore,
   ChevronRight,
+  Download,
   Mail,
   Pencil,
   Phone,
@@ -27,6 +28,7 @@ import { reachServer } from "@/lib/reach-server";
 import { createClient } from "@/lib/supabase/client";
 import { useArrival } from "@/lib/use-arrival";
 import { useProSpace } from "../app/space-context";
+import { useArchivedInvoices } from "../import/use-archived-invoices";
 import { ClientForm } from "./client-form";
 import { ClientAvatar, NewQuoteDrawer } from "./new-quote-drawer";
 
@@ -56,6 +58,15 @@ export function ClientsView({ carnet }: { carnet: Carnet }) {
   useArrival("client", (id) => setPanel({ kind: "fiche", id }));
   const refresh = () => queryClient.invalidateQueries({ queryKey: carnetKey(artisanId) });
 
+  // Ses factures d'avant MENAO (F-519), comptées par client.
+  const { data: archived } = useArchivedInvoices();
+  const before = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const { client_id } of archived ?? [])
+      if (client_id) counts.set(client_id, (counts.get(client_id) ?? 0) + 1);
+    return counts;
+  }, [archived]);
+
   const archivedCount = carnet.clients.filter((c) => c.archived).length;
   const shown = useMemo(
     () => matchClients(carnet.clients, query, { archived: showArchived }),
@@ -83,6 +94,10 @@ export function ClientsView({ carnet }: { carnet: Carnet }) {
             className="h-12 w-full rounded-pill border border-border bg-surface pr-4 pl-12 text-base text-foreground placeholder:text-muted-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
           />
         </div>
+        <ButtonLink href={"/pro/reprise" as Route} variant="outline">
+          <Download aria-hidden="true" className="size-4" />
+          {fr.pro.reprise.import}
+        </ButtonLink>
         <Button
           type="button"
           variant="outline"
@@ -118,7 +133,13 @@ export function ClientsView({ carnet }: { carnet: Carnet }) {
                     {c.origin === "menao" && <MenaoChip />}
                   </span>
                   <span className="truncate text-sm text-muted-foreground">
-                    {[t.kinds[c.kind], c.ville_nom, t.summary(c.chantiers)]
+                    {[
+                      t.kinds[c.kind],
+                      c.ville_nom,
+                      (c.chantiers > 0 || !before.get(c.client_id)) && t.summary(c.chantiers),
+                      before.has(c.client_id) &&
+                        fr.pro.reprise.documents(before.get(c.client_id) ?? 0),
+                    ]
                       .filter(Boolean)
                       .join(" · ")}
                   </span>

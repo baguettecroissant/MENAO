@@ -19,13 +19,16 @@ import { fr } from "@/i18n/fr";
 import { formatDayMonthAbbr } from "@/lib/format";
 import { ExampleBadge, ExampleLock } from "./examples";
 import { FreeInvoiceButton } from "./free-invoice";
+import { BeforeMenao } from "./import/before-menao";
 import { MoneySearch } from "./money-search";
 import { MonthLists } from "./month-lists";
 import { CreditNoteDrawer } from "./invoice-drawers";
 import { SettlementDrawer } from "./settlement-drawer";
+import type { ArchivedInvoice } from "@/lib/artisan/archived-invoices";
 import { settleInvoice } from "@/lib/artisan/money-actions";
 
 const t = fr.pro.invoices;
+const tr = fr.pro.reprise;
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
 const roundEuros = new Intl.NumberFormat("fr-FR", {
   style: "currency",
@@ -72,6 +75,8 @@ export function InvoiceList({
   accounting = true,
   artisanId = null,
   ereporting = null,
+  archive = [],
+  openArchive = false,
 }: {
   invoices: readonly InvoiceListItem[];
   /** Déclaration des ventes aux particuliers (lot 121) : mention sous chaque facture. */
@@ -81,7 +86,11 @@ export function InvoiceList({
   accounting?: boolean;
   /** Facture libre, avoir et règlement (lot 111 C2a) : le patron, hors exemples. */
   artisanId?: string | null;
+  /** Factures d'avant MENAO (F-519), reprises en PDF : rangées à part, jamais additionnées. */
+  archive?: readonly ArchivedInvoice[];
+  openArchive?: boolean;
 }) {
+  const [before, setBefore] = useState(openArchive);
   const manage = accounting && !example && artisanId !== null;
   const [crediting, setCrediting] = useState<{
     id: string;
@@ -133,6 +142,7 @@ export function InvoiceList({
     today,
   );
   // Recherche et « À régler » (F-491) : sur la liste déjà lue, tous les mois trouvés ouverts.
+  const old = before && archive.length > 0;
   const searching = onlyDue || query.trim() !== "";
   const shown = invoices.filter((i) => {
     const doc = i.document as Snapshot;
@@ -187,7 +197,26 @@ export function InvoiceList({
             </div>
           }
         />
-        {totalCents > 0 && (
+        {archive.length > 0 && (
+          <div
+            role="group"
+            aria-label={tr.when}
+            className="flex gap-1 rounded-pill bg-[#efe8d8] p-1 sm:self-start"
+          >
+            {[false, true].map((past) => (
+              <button
+                key={String(past)}
+                type="button"
+                aria-pressed={before === past}
+                onClick={() => setBefore(past)}
+                className="min-h-11 flex-1 rounded-pill px-4 text-[0.9375rem] leading-tight font-semibold whitespace-nowrap focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none aria-pressed:bg-surface aria-pressed:shadow-sm sm:px-6"
+              >
+                {past ? tr.beforeMenao : tr.withMenao}
+              </button>
+            ))}
+          </div>
+        )}
+        {!old && totalCents > 0 && (
           <p className="px-0.5 font-semibold tabular-nums">
             {t.outstanding(euros.format(totalCents / 100))}
             {lateCents > 0 && (
@@ -197,7 +226,7 @@ export function InvoiceList({
             )}
           </p>
         )}
-        {invoices.length >= MONEY_SEARCH_MIN && (
+        {!old && invoices.length >= MONEY_SEARCH_MIN && (
           <MoneySearch value={query} onChange={setQuery}>
             {(dues.size > 0 || onlyDue) && (
               <button
@@ -211,8 +240,12 @@ export function InvoiceList({
             )}
           </MoneySearch>
         )}
-        {invoices.length === 0 ? (
-          <EmptyState illustration="documents">{t.empty}</EmptyState>
+        {old ? (
+          <BeforeMenao invoices={archive} />
+        ) : invoices.length === 0 ? (
+          <EmptyState illustration="documents">
+            {archive.length > 0 ? tr.firstInvoice : t.empty}
+          </EmptyState>
         ) : shown.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t.noResults}</p>
         ) : (

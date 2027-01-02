@@ -6881,6 +6881,20 @@ export const fr = {
   },
   pro: {
     // Logiciel seul (F-515, ADR 0674).
+    /** Reprise des données d'un autre logiciel (F-519) ; ses écrans : i18n/reprise.ts. */
+    reprise: {
+      title: "Reprendre mes données",
+      text: "Vos clients, vos prix, vos devis et vos factures",
+      resume: "Finir ma reprise",
+      resumeText: "Vos fichiers vous attendent",
+      close: "Fermer",
+      import: "Importer",
+      documents: (n: number) => `${n} document${n > 1 ? "s" : ""} d'avant MENAO`,
+      when: "Factures",
+      withMenao: "Faites avec MENAO",
+      beforeMenao: "Avant MENAO",
+      firstInvoice: "Votre première facture MENAO arrivera ici.",
+    },
     software: {
       nav: { tenders: "Plans" },
       metaTitle: "Le logiciel des artisans du bâtiment",

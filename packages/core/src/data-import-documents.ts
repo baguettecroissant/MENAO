@@ -382,6 +382,10 @@ export type QuoteAnswer = {
   depositCents?: number;
   depositRef?: string;
   siren?: string;
+  /** Nom du client, quand l'original ne le dit pas. */
+  clientName?: string;
+  /** Un vieux devis, repris quand même. */
+  include?: boolean;
   checked?: boolean;
 };
 
@@ -419,7 +423,7 @@ export function quoteGapCents(printedTtc: number | null, computedTtc: number): n
   return Math.abs(gap) <= QUOTE_TOTAL_TOLERANCE_CENTS ? 0 : gap;
 }
 
-export type QuoteBlocker = QuoteDoubt | "total" | "siren" | "acompte" | "original";
+export type QuoteBlocker = QuoteDoubt | "client" | "total" | "siren" | "acompte" | "original";
 /**
  * Ce qui empêche de valider un devis. Un devis signé engage : son total doit être celui de
  * l'original, son client identifié, et l'original un PDF ou une photo.
@@ -430,11 +434,13 @@ export function quoteBlocker(input: {
   gapCents: number;
   totalTtcCents: number;
   depositCents: number;
+  hasClient: boolean;
   needsSiren: boolean;
   hasOriginal: boolean;
 }): QuoteBlocker | null {
   const doubt = input.lines.find((l) => l.doubt)?.doubt;
   if (doubt) return doubt;
+  if (!input.hasClient) return "client";
   if (input.state === "attente") return null;
   if (!input.hasOriginal) return "original";
   if (input.gapCents !== 0) return "total";
