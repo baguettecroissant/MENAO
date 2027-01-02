@@ -77,11 +77,13 @@ describe("client d'un devis lu", () => {
     expect(sci).toMatchObject({ kind: "pro", companyName: "SCI Les Tilleuls", lastName: null });
   });
   it("prend le nom du premier tri, sinon rien", () => {
-    expect(importClientName(quoteClient({ client: nobody }, "MERCIER Paul")!)).toBe("Paul Mercier");
+    const client = quoteClient({ client: nobody }, "MERCIER Paul");
+    expect(client && importClientName(client)).toBe("Paul Mercier");
     expect(quoteClient({ client: nobody }, null)).toBeNull();
   });
   it("retrouve la fiche du carnet, même sans e-mail", () => {
-    const client = quoteClient(read(), null)!;
+    const client = quoteClient(read(), null);
+    if (!client) throw new Error("aucun client");
     const lucie = known({ firstName: "Lucie", lastName: "Roussel", phone: "06 39 98 21 40" });
     expect(knownQuoteClient(client, [lucie])).toBe("a");
     expect(knownQuoteClient(client, [known({ lastName: "Costa" })])).toBeNull();

@@ -244,10 +244,7 @@ function DropBox() {
 }
 
 /** Ce qu'un fichier choisi a donné, pile par pile. */
-function foundIn(
-  files: readonly ImportFile[],
-  model: ImportModel,
-): [ImportPile | "autre", number][] {
+function foundIn(files: readonly ImportFile[], model: ImportModel): [ImportPile, number][] {
   const ids = new Set(files.map((f) => f.id));
   const clients = model.clients.files.filter((f) => ids.has(f.file.id));
   const prices = model.prix.files.filter((f) => ids.has(f.file.id));
@@ -333,7 +330,7 @@ function Lot({
           </details>
         )}
       </span>
-      {!busy && first && first !== "autre" && <Obj name={PILE_OBJECTS[first]} />}
+      {!busy && first && <Obj name={PILE_OBJECTS[first]} />}
       {!busy && (
         <button type="button" className="rm" aria-label={t.remove(name)} onClick={onRemove}>
           <X aria-hidden="true" size={18} />

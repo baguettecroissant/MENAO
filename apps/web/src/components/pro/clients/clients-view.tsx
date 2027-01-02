@@ -94,7 +94,7 @@ export function ClientsView({ carnet }: { carnet: Carnet }) {
             className="h-12 w-full rounded-pill border border-border bg-surface pr-4 pl-12 text-base text-foreground placeholder:text-muted-foreground focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none"
           />
         </div>
-        <ButtonLink href={"/pro/reprise" as Route} variant="outline">
+        <ButtonLink href="/pro/reprise" variant="outline">
           <Download aria-hidden="true" className="size-4" />
           {fr.pro.reprise.import}
         </ButtonLink>

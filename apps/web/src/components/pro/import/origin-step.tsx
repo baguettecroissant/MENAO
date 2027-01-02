@@ -26,6 +26,10 @@ export function OriginStep() {
     else say(reprise.failed);
   }
   const sourceName = (source: ImportSource) => t.pastSource[source] ?? GUIDES[source].name;
+  // Une reprise à finir a déjà rangé quelque chose : elle s'annule aussi d'ici.
+  const started = state.current;
+  const taken =
+    started && IMPORT_PILES.some((p) => started.counts[p]) ? [started, ...state.past] : state.past;
   return (
     <div className="page s-origine">
       <Head title={t.title} lead={t.lead} />
@@ -63,12 +67,12 @@ export function OriginStep() {
           </ul>
         </div>
       </div>
-      {state.past.length > 0 && (
+      {taken.length > 0 && (
         <section className="card past">
           <div className="ct">
             <h2>{t.past}</h2>
           </div>
-          {state.past.slice(0, PAST_SHOWN).map((one) => (
+          {taken.slice(0, PAST_SHOWN).map((one) => (
             <div key={one.id} className="row">
               <span className="t">
                 <b>

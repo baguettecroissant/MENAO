@@ -375,14 +375,16 @@ export function importModel(
     arriving.push(...plan.fresh);
     return { ...read, plan, columns: columnsOf(file.reading ?? {}, read.roles, untitled) };
   });
-  const knownLines: KnownLine[] = clientFiles.flatMap(({ plan }) =>
+  const knownLines: KnownLine[] = clientFiles.flatMap(({ plan, file }) =>
     plan.known
       .filter((k) => cards.has(k.id))
       .map(({ client, id, by }) => ({
         label: importClientName(client),
         by,
         completed: completes(client, cards.get(id)),
-      })),
+      }))
+      // Fichier repris en partie : son doublon a déjà servi, il ne revient pas comme un client de plus.
+      .filter((line) => line.completed || file.doneLines.length === 0),
   );
   const toFix = clientFiles.flatMap((f) => f.toFix.map((gap) => ({ ...gap, file: f.file })));
   const unnamed = clientFiles.some((f) => !f.named);

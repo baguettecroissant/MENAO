@@ -2,7 +2,6 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, X } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 import { RealObject } from "@/components/objects/objects";
@@ -48,7 +47,7 @@ export function StartImport() {
   return (
     <div className="relative">
       <Link
-        href={"/pro/reprise" as Route}
+        href="/pro/reprise"
         className="flex min-h-[5.5rem] items-center gap-4 rounded-card bg-linear-to-b from-[#3158e6] to-[#2546c6] py-3 pr-14 pl-4 text-white shadow-card focus-visible:ring-4 focus-visible:ring-primary/40 focus-visible:outline-none"
       >
         <RealObject name="carton" className="size-16 shrink-0" />

@@ -14,9 +14,9 @@ import { Good, Obj, PILE_OBJECTS, useImport } from "./import-kit";
 const t = reprise.done;
 const PLACES: Record<ImportPile, Route> = {
   clients: "/pro/clients",
-  prix: "/pro/bibliotheque" as Route,
+  prix: "/pro/bibliotheque",
   devis: "/pro/devis",
-  factures: "/pro/factures?avant=1" as Route,
+  factures: "/pro/factures?avant=1",
 };
 
 /** « Vous êtes chez vous. » : ce qui est rangé, et ce qui reste. */
