@@ -98,9 +98,9 @@ export function SecretaryNotIncluded({ patron }: { patron: boolean }) {
                 <ButtonLink href={settingsHref("formule")} block={false}>
                   {option?.cta ?? n.cta}
                 </ButtonLink>
-                <span className="text-[0.8125rem] text-muted-foreground">
-                  {option?.price ?? n.included}
-                </span>
+                {option ? null : (
+                  <span className="text-[0.8125rem] text-muted-foreground">{n.included}</span>
+                )}
               </div>
             ) : (
               <p className="text-sm font-semibold">{n.askPatron}</p>
