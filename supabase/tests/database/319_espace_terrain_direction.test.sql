@@ -74,6 +74,12 @@ select throws_ok($$ select public.lead_team() $$, '42501', null, 'elle n''est pa
 select pg_temp.connecter('c3190000-0000-4000-8000-000000000001', 'admin', 'aal1');
 select throws_ok($$ select public.commercial_todo() $$, '42501', null, 'fermé sans la double authentification');
 
+-- Carte de visite : « Direction » pour elle seule.
+reset role;
+select is(public.commercial_card('alex-319') ->> 'direction', 'true', 'carte : direction');
+select is(public.commercial_card('sarah-319') ->> 'direction', 'false', 'carte : conseiller');
+set local role authenticated;
+
 -- Le responsable suit ses conseillers, pas la direction.
 select pg_temp.connecter('c3190000-0000-4000-8000-000000000003', 'commercial');
 select ok(public.lead_team() -> 'members' @> '[{"nom":"Sarah Exemple"}]', 'Marc suit Sarah');

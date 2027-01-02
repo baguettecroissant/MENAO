@@ -8,6 +8,7 @@ import { Ceiling } from "@/components/pro-landing/edges";
 import { SunnyWall } from "@/components/site-decors/wall/sunny-wall";
 import { TextLink, focusRing } from "@/components/ui";
 import { fr } from "@/i18n/fr";
+import { roleTitle } from "@/lib/commercial/role-title";
 import symbol from "./assets/symbole-relief.webp";
 import { SaveContact } from "./save-contact";
 
@@ -60,7 +61,7 @@ export function CommercialCardPage({ card }: { card: CommercialCard }) {
                 )}
               </h1>
               <p className="mt-3 text-lg font-medium text-foreground/85 md:mt-5 md:text-xl 3xl:mt-8 3xl:text-3xl">
-                {card.employee ? t.roleEmployee : t.role}
+                {roleTitle(t, card)}
               </p>
             </div>
           </header>
